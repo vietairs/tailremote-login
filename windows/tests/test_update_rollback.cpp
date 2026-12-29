@@ -1,10 +1,12 @@
 // The way back after an update that fails: the exchange of the files in a temporary folder, and the proof
 // that the new version runs, with a small server of this program in the place of the host.
 #include "login_test.h"
+#include "I18n.h"
 #include "own_settings.h"
 #include "ProcessOwner.h"
 #include "ProtectedFs.h"
 #include "ScreenUser.h"
+#include "Service.h"
 #include "SetupError.h"
 #include "updater/FileSwap.h"
 #include "updater/UpdateProof.h"
@@ -557,15 +559,42 @@ void testSteadyTime() {
     SAME(run([](uint64_t s) { return s < 3 ? 0 : updater::kLostLogin; }), "failed after 3", "the login is gone");
 }
 
-// Answers like the host, on a free port of this computer.
+// `quitAt` is the second from which on the last good process has ended because a person quit it.
+void testTimeOfAQuit() {
+    uint64_t now = 0;
+    const auto run = [&](uint64_t quitAt, const std::function<DWORD(uint64_t)>& process) {
+        now = 1000000;
+        const uint64_t start = now;
+        const auto past = [&] { return (now - start) / 1000; };
+        const bool good = updater::staysGood([&] { return process(past()); }, {}, [&] { return now; }, [&](DWORD ms) { now += ms; },
+                                             [&] { return past() >= quitAt; });
+        return std::string(good ? "runs" : "failed") + " after " + std::to_string(past());
+    };
+    SAME(run(8, [](uint64_t s) { return s < 5 ? 7 : 0; }), "runs after 8", "quit: the program needs a moment to end");
+    SAME(run(91, [](uint64_t s) { return s < 80 || s >= 90 ? 0 : 7; }), "runs after 91", "quit after a late start");
+    SAME(run(0, [](uint64_t) { return 0; }), "failed after 91", "quit, but it never ran well");
+    SAME(run(20, [](uint64_t s) { return s < 4 ? 7 : 0; }), "failed after 91", "quit after a long time without an answer");
+    SAME(run(20, [](uint64_t s) { return s < 5 ? 7 : s < 20 ? updater::kBadAnswer : 0; }), "failed after 91", "quit after a way in closed again");
+    SAME(run(20, [](uint64_t s) { return s < 20 ? updater::kBadAnswer : 0; }), "failed after 91", "quit before a way in was open");
+    SAME(run(5, [](uint64_t s) { return s < 5 ? 7 : updater::kLostLogin; }), "failed after 5", "quit, but the login is gone");
+    // A fault before the quit counts, also if the last answer was good again.
+    SAME(run(9, [](uint64_t s) { return s == 4 ? updater::kBadAnswer : s < 9 ? 7 : 0; }), "failed after 91", "quit after one bad answer");
+    SAME(run(9, [](uint64_t s) { return s == 4 ? 0 : s < 9 ? 7 : 0; }), "failed after 91", "quit after a break");
+    SAME(run(9, [](uint64_t s) { return s < 4 ? updater::kBadAnswer : s < 9 ? 7 : 0; }), "runs after 9", "quit after a slow start");
+    SAME(run(5, [](uint64_t s) { return s < 5 ? 7 : updater::kEnded; }), "failed after 5", "it crashed: no more waiting");
+}
+
+// Answers like the host, on a free port of this computer. It also keeps its connections open as the host does,
+// even if a question does not want that: so only a question with a new connection sees that it takes no new ones.
 class PretendedHost {
 public:
     std::atomic<int> port{0};
 
-    PretendedHost() {
+    explicit PretendedHost(int wanted = 0) {
         listener_ = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
         sockaddr_in address{};
         address.sin_family = AF_INET;
+        address.sin_port = htons(static_cast<u_short>(wanted));
         inet_pton(AF_INET, "127.0.0.1", &address.sin_addr);
         int n = sizeof(address);
         CHECK(bind(listener_, reinterpret_cast<sockaddr*>(&address), n) == 0 && listen(listener_, 16) == 0 &&
@@ -575,15 +604,48 @@ public:
             for (;;) {
                 const SOCKET fd = accept(listener_, nullptr, nullptr);
                 if (fd == INVALID_SOCKET) return;
-                answer(fd);
-                shutdown(fd, SD_SEND);
-                closesocket(fd);
+                std::lock_guard lock(mutex_);
+                ++connections_;
+                if (refuses_) {
+                    closesocket(fd);
+                    continue;
+                }
+                open_.push_back(fd);
+                talks_.emplace_back([this, fd] {
+                    while (answer(fd)) {}
+                    shutdown(fd, SD_SEND);
+                    std::lock_guard lock(mutex_);
+                    std::erase(open_, fd);
+                    closesocket(fd);
+                });
             }
         });
     }
     ~PretendedHost() {
+        ends_ = true;
         closesocket(listener_);
         worker_.join();
+        {
+            std::lock_guard lock(mutex_);
+            for (const SOCKET fd : open_) {
+                shutdown(fd, SD_BOTH);
+                CancelIoEx(reinterpret_cast<HANDLE>(fd), nullptr);
+            }
+        }
+        for (auto& talk : talks_) talk.join();
+    }
+    // Closes each new connection at once. Those that are open go on.
+    void refuseNew(bool refuses) {
+        std::lock_guard lock(mutex_);
+        refuses_ = refuses;
+    }
+    // Hangs for so long, and then answers everything that has come in the meantime.
+    void hang(DWORD ms) { hangsUntil_ = updater::awakeMs() + ms; }
+    // Sends each answer in eight parts, with such a pause between them.
+    void sendInParts(DWORD pauseMs) { pauseMs_ = pauseMs; }
+    int connections() {
+        std::lock_guard lock(mutex_);
+        return connections_;
     }
     // `status` empty: the host takes the connection, but gives no answer.
     void say(const std::string& status) {
@@ -609,31 +671,46 @@ public:
     }
 
 private:
-    void answer(SOCKET fd) {
-        DWORD timeout = 3000;
+    // False if the connection is over.
+    bool answer(SOCKET fd) {
+        DWORD timeout = 30000;
         setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, reinterpret_cast<const char*>(&timeout), sizeof(timeout));
         std::string request;
         char part[2048];
         while (request.find("\r\n\r\n") == std::string::npos) {
             const int n = recv(fd, part, sizeof(part), 0);
-            if (n <= 0) return;
+            if (n <= 0) return false;
             request.append(part, static_cast<size_t>(n));
         }
-        std::lock_guard lock(mutex_);
+        while (!ends_ && updater::awakeMs() < hangsUntil_) Sleep(10);
+        std::unique_lock lock(mutex_);
         if (request.find("X-TailRemote-Local: " + key_) != std::string::npos) ++keysSeen_;
-        if (status_.empty() || good_ == 0) return;
+        if (status_.empty() || good_ == 0) return false;
         if (good_ > 0) --good_;
         const bool allowed = request.starts_with("GET /api/status ") && request.find("X-TailRemote-Local: " + key_ + "\r\n") != std::string::npos;
         const std::string body = allowed ? status_ : R"({"error":"Private same-origin connection required"})";
-        const std::string all = std::string("HTTP/1.1 ") + (allowed ? "200 OK" : "403 Forbidden") + "\r\nConnection: close\r\nContent-Length: " + std::to_string(body.size()) + "\r\n\r\n" + body;
-        send(fd, all.data(), static_cast<int>(all.size()), 0);
+        const std::string all = std::string("HTTP/1.1 ") + (allowed ? "200 OK" : "403 Forbidden") + "\r\nContent-Length: " + std::to_string(body.size()) + "\r\n\r\n" + body;
+        lock.unlock();
+        const size_t size = pauseMs_ ? all.size() / 8 + 1 : all.size();
+        for (size_t at = 0; at < all.size() && !ends_; at += size) {
+            if (at) Sleep(pauseMs_);
+            const auto next = all.substr(at, size);
+            if (send(fd, next.data(), static_cast<int>(next.size()), 0) <= 0) return false;
+        }
+        return true;
     }
 
     SOCKET listener_ = INVALID_SOCKET;
     std::thread worker_;
     std::mutex mutex_;
     std::string status_, key_;
-    int good_ = -1, keysSeen_ = 0;
+    int good_ = -1, keysSeen_ = 0, connections_ = 0;
+    bool refuses_ = false;
+    std::vector<SOCKET> open_;
+    std::vector<std::thread> talks_;
+    std::atomic<bool> ends_{false};
+    std::atomic<uint64_t> hangsUntil_{0};
+    std::atomic<DWORD> pauseMs_{0};
 };
 
 std::string status(const std::string& version, const std::string& url, const std::string& direct, bool login = false) {
@@ -700,27 +777,31 @@ void testProof() {
     wchar_t self[MAX_PATH]{};
     GetModuleFileNameW(nullptr, self, MAX_PATH);
     updater::ProofQuestion question{"2.5.2", self, {true, true, "2.5.1", false, false}, host.port, keyFile};
-    bool lost = false;
+    bool lost = false, bad = false;
     const auto good = [&](const std::string& answer, bool tailscale, bool direct) {
         host.say(answer);
         question.before.tailscale = tailscale;
         question.before.direct = direct;
         const DWORD process = updater::goodProcess(question);
         lost = process == updater::kLostLogin;
-        CHECK(lost || process == 0 || process == GetCurrentProcessId());
-        return process != 0 && !lost;
+        bad = process == updater::kBadAnswer;
+        CHECK(lost || bad || process == 0 || process == GetCurrentProcessId());
+        return process != 0 && !lost && !bad;
     };
     SAME(good(status("2.5.2", kUrl, kOn), true, true), true, "both ways open again");
     SAME(good(status("2.5.2", "", kOff), false, false), true, "both ways were closed before");
     SAME(good(status("2.5.2", "", kOn), true, true), false, "Tailscale is missing");
     SAME(good(status("2.5.2", kUrl, kOff), true, true), false, "Direct Network is missing");
     SAME(good(status("2.5.2", kUrl, kBroken), true, true), false, "Direct Network has an error");
+    SAME(bad, true, "Direct Network has an error: an answer, but a bad one");
     SAME(good(status("2.5.2", "", kOn), false, true), true, "Tailscale was closed before");
     SAME(good(status("2.5.2", kUrl, kBroken), true, false), true, "Direct Network was closed before");
     SAME(good(status("2.5.1", kUrl, kOn), true, true), false, "still the old version");
+    SAME(bad, true, "still the old version: an answer, but a bad one");
     SAME(good("{}", false, false), false, "no version");
     SAME(good("[]", false, false), false, "no state");
     SAME(good("", false, false), false, "no answer");
+    SAME(bad, true, "no answer, but it still has the port");
 
     question.before.login = true;
     SAME(good(status("2.5.2", kUrl, kOn), true, true), false, "the login is gone");
@@ -738,6 +819,7 @@ void testProof() {
     // The old host took the key, so the new one must take it too.
     question.keyFile = wrongFile;
     SAME(good(status("2.5.2", kUrl, kOn), false, false), false, "key refused");
+    SAME(bad, true, "key refused: an answer, but a bad one");
     // It did not take the key. Then the program that listens counts.
     question.before.answered = false;
     SAME(good(status("2.5.2", kUrl, kOn), false, false), true, "nobody could ask before");
@@ -767,12 +849,451 @@ void testProof() {
     }
     question.port = closed;
     CHECK(listeningProcess(closed) == 0 && !updater::askRunningHost(question).reached);
+    SAME(updater::goodProcess(question), 0, "nothing listens: it can have been quit");
     CHECK(!updater::newVersionRuns(question, quick));
+}
+
+// Each question needs a connection of its own, and has 5 seconds for everything together.
+void testAQuestionIsANewVisitWithOneLimit() {
+    TempFolder folder;
+    const auto keyFile = folder.file(L"local.key");
+    const std::string key = settings::generateLocalKey();
+    CHECK(writeFile(keyFile, key));
+    {
+        PretendedHost host;
+        host.allow(key);
+        host.say(status("2.5.2", kUrl, kOn));
+        for (int i = 1; i <= 3; ++i) {
+            CHECK(updater::askHost(host.port, keyFile).answered);
+            SAME(host.connections(), i, "connections");
+        }
+        host.refuseNew(true);
+        for (int i = 0; i < 3; ++i) SAME(updater::askHost(host.port, keyFile).reached, false, "it takes no new connection");
+        host.refuseNew(false);
+        CHECK(updater::askHost(host.port, keyFile).answered);
+    }
+    struct Case { DWORD hangsMs, pauseMs; bool good; const char* what; };
+    for (const auto& [hangsMs, pauseMs, good, what] : {
+             Case{4000, 0, true, "a slow answer"}, Case{0, 500, true, "an answer that takes 3.5 seconds to arrive"},
+             Case{6000, 0, false, "an answer after 6 seconds"}, Case{0, 900, false, "an answer that takes 6.3 seconds to arrive"},
+             Case{20000, 0, false, "no answer"}}) {
+        PretendedHost host;
+        host.allow(key);
+        host.say(status("2.5.2", kUrl, kOn));
+        host.sendInParts(pauseMs);
+        host.hang(hangsMs);
+        const uint64_t start = updater::awakeMs();
+        const auto reply = updater::askHost(host.port, keyFile);
+        const auto took = static_cast<int>(updater::awakeMs() - start);
+        std::printf("%s: %d ms\n", what, took);
+        SAME(reply.reached && reply.answered, good, what);
+        SAME(good || took >= 4900, true, std::string(what) + ": it had its 5 seconds");
+        SAME(took < 5700, true, std::string(what) + ": nobody waits longer, but it took " + std::to_string(took));
+    }
+    // Before the update, more patience: else the check would know nothing about a healthy host on a busy computer.
+    PretendedHost slow;
+    slow.allow(key);
+    slow.say(status("2.5.1", kUrl, kOn, true));
+    slow.sendInParts(900);
+    const auto before = updater::askRunningHost({"", L"", {}, slow.port, keyFile});
+    CHECK(before.answered && before.login && before.tailscale && before.direct);
+}
+
+HANDLE startSelf(const std::wstring& arguments) {
+    wchar_t self[MAX_PATH]{};
+    GetModuleFileNameW(nullptr, self, MAX_PATH);
+    std::wstring command = L"\"" + std::wstring(self) + L"\" " + arguments;
+    STARTUPINFOW si{};
+    si.cb = sizeof(si);
+    PROCESS_INFORMATION pi{};
+    CHECK(CreateProcessW(self, command.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi));
+    if (pi.hThread) CloseHandle(pi.hThread);
+    return pi.hProcess;
+}
+
+// A process of this program that waits until it is ended.
+HANDLE waitingProcess() { return startSelf(L"--stay"); }
+
+void end(HANDLE process, DWORD code) {
+    CHECK(TerminateProcess(process, code) && WaitForSingleObject(process, 5000) == WAIT_OBJECT_0);
+}
+
+void testOnlyTheEndOfTheWatchedRunCounts() {
+    SAME(updater::endCode(true, 0), updater::kQuitByPerson, "a person quits");
+    SAME(updater::endCode(false, 0), 0, "an update, a sign-out or another program ends it");
+    SAME(updater::endCode(true, 1), 1, "a person closes a host that has failed");
+    CHECK(!updater::WatchedProgram().wasQuit());
+    struct Case { DWORD host, service; bool quit; const char* what; };
+    constexpr DWORD person = updater::kQuitByPerson, none = 0xFFFFFFFF;
+    for (const auto& [hostCode, serviceCode, quit, what] : {
+             Case{person, none, true, "a person quits it"}, Case{0, none, false, "it ends by itself"}, Case{1, none, false, "ended by force"},
+             Case{0, person, true, "a person stops the service"}, Case{0, 0, false, "another program stops the service"},
+             Case{STATUS_ACCESS_VIOLATION, person, false, "the host of the service crashed"},
+             Case{person, 0, false, "the host cannot speak for the service"}}) {
+        const HANDLE host = waitingProcess(), service = serviceCode == none ? nullptr : waitingProcess();
+        updater::WatchedProgram program;
+        program.see(GetProcessId(host), service ? GetProcessId(service) : 0, 1);
+        CHECK(!program.wasQuit());
+        end(host, hostCode);
+        if (service) {
+            SAME(program.wasQuit(), false, std::string(what) + ": the service still runs");
+            end(service, serviceCode);
+        }
+        SAME(program.wasQuit(), quit, what);
+        // After an end without an error, the next run shows the reason.
+        const DWORD last = service ? serviceCode : hostCode;
+        SAME(program.hasFailed(), !quit && !(hostCode == 0 && last == 0), std::string(what) + ": a fault");
+        program.loseSight();
+        CHECK(!program.wasQuit());
+        CloseHandle(host);
+        if (service) CloseHandle(service);
+    }
+    CHECK(serviceThatStarted(GetCurrentProcessId(), L"TailRemote", L"TailRemote.exe") == 0);
+}
+
+// Whatever comes later: a run that has ended badly is not forgotten.
+void testNoRunMakesTheFaultOfAnotherOneGood() {
+    constexpr DWORD person = updater::kQuitByPerson, crash = STATUS_ACCESS_VIOLATION, signOut = 0x40010004;
+    enum Service { None, Same, Another };
+    struct Case { DWORD code; Service before; DWORD serviceCode; Service after; DWORD session; bool fine; const char* what; };
+    for (const auto& [code, before, serviceCode, after, session, fine, what] : {
+             Case{person, None, 0, None, 1, true, "a person quit it and started it again"},
+             Case{crash, None, 0, None, 1, false, "it crashed and was started again"},
+             Case{0, None, 0, None, 1, false, "it ended by itself and was started again"},
+             Case{1, None, 0, None, 1, false, "it was ended by force and started again"},
+             Case{STILL_ACTIVE, None, 0, None, 1, false, "it hangs, and another one has the port"},
+             Case{crash, Same, STILL_ACTIVE, Same, 1, false, "its host crashed, and the service started the next one"},
+             Case{0, Same, STILL_ACTIVE, Same, 1, false, "its host ended by itself, and the service started the next one"},
+             Case{0, Same, STILL_ACTIVE, Same, 2, true, "the service moved it to another session"},
+             Case{signOut, Same, STILL_ACTIVE, Same, 2, true, "somebody signed out"},
+             Case{crash, Same, STILL_ACTIVE, Same, 2, false, "it crashed when the session changed"},
+             Case{0, Same, person, Another, 1, true, "a person stopped the service and started it again"},
+             Case{0, Same, 0, Another, 1, false, "another program stopped the service and started it again"},
+             Case{0, Same, crash, Another, 1, false, "the service crashed and was started again"},
+             Case{0, None, 0, Another, 1, true, "Remote Unlock was turned on"},
+             Case{crash, None, 0, Another, 1, false, "it crashed, and Remote Unlock was turned on"},
+             Case{0, Same, 0, None, 1, true, "Remote Unlock was turned off"},
+             Case{0, Same, crash, None, 1, false, "the service crashed, and Remote Unlock was turned off"}}) {
+        const HANDLE first = waitingProcess(), second = waitingProcess();
+        const HANDLE old = before == None ? nullptr : waitingProcess(), next = after == Another ? waitingProcess() : nullptr;
+        const DWORD later = after == None ? 0 : GetProcessId(after == Same ? old : next);
+        updater::WatchedProgram program;
+        CHECK(program.see(GetProcessId(first), old ? GetProcessId(old) : 0, 1));
+        CHECK(!program.see(GetProcessId(first), old ? GetProcessId(old) : 0, 1) && !program.hasFailed());
+        if (code != STILL_ACTIVE) end(first, code);
+        if (old && serviceCode != STILL_ACTIVE) end(old, serviceCode);
+        CHECK(program.see(GetProcessId(second), later, session));
+        SAME(program.hasFailed(), !fine, what);
+        // Then a person quits the second one.
+        end(second, later ? 0 : person);
+        if (later) end(after == Same ? old : next, person);
+        SAME(program.wasQuit(), fine, std::string(what) + ", and then a person quit it");
+        SAME(program.hasFailed(), !fine, std::string(what) + ": still known at the end");
+        for (const HANDLE process : {first, second, old, next}) {
+            if (!process) continue;
+            TerminateProcess(process, 1);
+            CloseHandle(process);
+        }
+    }
+    // The first one that listens began late, so one before it can have crashed before it listened.
+    const HANDLE host = waitingProcess();
+    updater::WatchedProgram late(updater::fileTimeNow() - 60 * 10000000ULL), inTime;
+    late.see(GetProcessId(host), 0, 1);
+    inTime.see(GetProcessId(host), 0, 1);
+    // Nobody could look at this one, so nobody knows how it ended.
+    updater::WatchedProgram blind;
+    blind.see(0xFFFFFFF0, 0, 1); // no process has this number
+    blind.see(GetProcessId(host), 0, 1);
+    end(host, person);
+    SAME(inTime.wasQuit(), true, "it began in time");
+    SAME(late.wasQuit() || late.hasFailed(), false, "it began late: no quit, but it may go on");
+    SAME(blind.wasQuit() || blind.hasFailed(), false, "one before it was not seen: no quit, but it may go on");
+    CloseHandle(host);
+}
+
+// Runs this program in the place of a new version, and then perhaps a second time on the same port.
+// Each letter of a plan is a part of its life: g three good answers, w half a second with a way in that is
+// closed, r one that refuses the key, h one with the port but without an answer, n one without a new
+// connection, and s 6 seconds in which it hangs. Then it ends with `code`.
+struct PlannedRun { const char* plan; DWORD code; };
+struct EndingHost {
+    TempFolder folder;
+    std::vector<HANDLE> processes;
+    std::thread starter;
+    int port = 0;
+
+    explicit EndingHost(PlannedRun first, PlannedRun second = {}) {
+        CHECK(writeFile(folder.file(L"local.key"), settings::generateLocalKey()));
+        processes.push_back(start(first));
+        for (int i = 0; i < 200 && port == 0; ++i) {
+            Sleep(50);
+            const auto text = fs::exists(folder.file(L"port")) ? readFile(folder.file(L"port")) : "";
+            if (text.ends_with("\n")) port = std::atoi(text.c_str());
+        }
+        CHECK(port != 0);
+        if (second.plan) starter = std::thread([this, second] {
+            WaitForSingleObject(processes.front(), 20000);
+            processes.push_back(start(second));
+        });
+    }
+    ~EndingHost() {
+        if (starter.joinable()) starter.join();
+        for (const HANDLE process : processes) {
+            TerminateProcess(process, 1);
+            WaitForSingleObject(process, 5000);
+            CloseHandle(process);
+        }
+    }
+    HANDLE start(PlannedRun run) {
+        return startSelf(L"--answer \"" + folder.path + L"\" " + std::to_wstring(port) + L" " + i18n::toWide(run.plan) + L" " + std::to_wstring(run.code));
+    }
+    static int run(const std::wstring& folder, int port, const char* plan, DWORD code) {
+        PretendedHost host(port);
+        const std::string key = readFile(fs::join(folder, L"local.key"));
+        bool isKnown = port != 0;
+        for (; *plan; ++plan) {
+            host.allow(*plan == 'r' ? "another key" : key);
+            host.refuseNew(*plan == 'n');
+            if (*plan == 's') host.hang(6000);
+            host.say(*plan == 'h' ? "" : status("2.5.2", *plan == 'w' ? "" : kUrl, kOn));
+            if (!isKnown && !writeFile(fs::join(folder, L"port"), std::to_string(host.port) + "\n")) return 1;
+            isKnown = true;
+            if (*plan != 'g') Sleep(*plan == 's' ? 6000 : 500);
+            else for (int i = 0; i < 1000 && host.keysSeen() < 3; ++i) Sleep(20);
+        }
+        Sleep(100); // the last answer is on its way
+        TerminateProcess(GetCurrentProcess(), code);
+        return 1;
+    }
+};
+
+bool runs(const EndingHost& host, HANDLE started = nullptr, uint64_t limitMs = 6000) {
+    wchar_t self[MAX_PATH]{};
+    GetModuleFileNameW(nullptr, self, MAX_PATH);
+    const updater::ProofQuestion question{"2.5.2", self, {true, true, "2.5.1", true, true}, host.port, host.folder.file(L"local.key"), L"", started};
+    return updater::newVersionRuns(question, {3000, limitMs, 50});
+}
+
+// Nothing answers after the end. So without its own exit code, a quit by a person looks like a crash.
+void testANewVersionThatAPersonQuitsStays() {
+    for (const DWORD code : {updater::kQuitByPerson, DWORD{0}, DWORD{1}, DWORD{STATUS_ACCESS_VIOLATION}}) {
+        EndingHost host({"g", code});
+        SAME(runs(host), code == updater::kQuitByPerson, "ended with code " + std::to_string(code));
+        SAME(WaitForSingleObject(host.processes.front(), 0), WAIT_OBJECT_0, "it has ended");
+    }
+}
+
+void testAFaultBeforeAQuitIsNotForgotten() {
+    constexpr DWORD person = updater::kQuitByPerson;
+    const std::vector<std::pair<const char*, bool>> plans = {{"wg", true}, {"rg", true}, {"hg", true}, {"gr", false}, {"gh", false}, {"grg", false}, {"ghg", false}, {"gwg", false},
+                                                                {"ng", true}, {"gn", false}, {"gng", false}, {"sg", true}, {"gsg", false}};
+    for (const auto& [plan, stays] : plans)
+        SAME(runs(EndingHost({plan, person}), nullptr, std::strchr(plan, 's') ? 12000 : 6000), stays, std::string("a person quits it after ") + plan);
+    constexpr const char* kLong = "gggggggggggggggggggggggggggggggggggggggggggggggggg"; // longer than the check
+    for (const DWORD code : {DWORD{0}, DWORD{1}, DWORD{STATUS_ACCESS_VIOLATION}}) {
+        const std::string first = "ended with code " + std::to_string(code) + ", started again, ";
+        SAME(runs(EndingHost({"g", code}, {"g", person})), false, first + "and a person quits it");
+        SAME(runs(EndingHost({"g", code}, {"r", person})), false, first + "never good again, and a person quits it");
+        SAME(runs(EndingHost({"g", code}, {kLong, 0})), false, first + "and it runs on");
+        SAME(runs(EndingHost({"h", code}, {"g", person})), false, first + "before its first answer, and a person quits it");
+    }
+    SAME(runs(EndingHost({"g", person}, {kLong, 0})), true, "a person quits it and starts it again");
+}
+
+// A short silence is no fault, but the new version must then run well for the whole time again.
+void testASilenceStartsTheTimeAgain() {
+    const std::string good(80, 'g');
+    struct Case { std::string plan; uint64_t silentMs; const char* what; };
+    for (const auto& [plan, silentMs, what] : {
+             Case{"gnnnn" + good, 2000, "it took no new connection for 2 seconds"}, Case{"gs" + good, 6000, "it hung for 6 seconds"}}) {
+        const EndingHost host({plan.c_str(), 0});
+        const uint64_t start = updater::awakeMs();
+        SAME(runs(host, nullptr, 20000), true, what);
+        const auto took = static_cast<int>(updater::awakeMs() - start);
+        SAME(took >= static_cast<int>(silentMs + 3000), true, std::string(what) + ", and the check ended after " + std::to_string(took) + " ms");
+    }
+    const std::string never = "g" + std::string(40, 'n');
+    SAME(runs(EndingHost({never.c_str(), 0})), false, "after three answers, it never took a new connection");
+}
+
+// The program that the update started ends before it listens. Then another one runs well.
+void testAnEndBeforeTheFirstAnswerCounts() {
+    constexpr DWORD person = updater::kQuitByPerson;
+    constexpr const char* kLong = "gggggggggggggggggggggggggggggggggggggggggggggggggg"; // longer than the check
+    struct Case { DWORD code; bool endsLater, stays; const char* what; };
+    for (const auto& [code, endsLater, stays, what] : {
+             Case{STATUS_ACCESS_VIOLATION, false, false, "it crashed"}, Case{1, false, false, "it was ended by force"},
+             Case{STATUS_DLL_NOT_FOUND, false, false, "a file of it is missing"}, Case{0, false, false, "it ended by itself"},
+             Case{0, true, true, "another one ran already, so it ended"}, Case{person, false, true, "a person quit it"},
+             Case{updater::kEndOfSession, false, true, "its session ended"}}) {
+        for (const bool quit : {false, true}) {
+            const HANDLE first = waitingProcess();
+            if (!endsLater) end(first, code);
+            const EndingHost next({quit ? "g" : kLong, quit ? person : 0});
+            if (endsLater) end(first, code);
+            SAME(runs(next, first), stays, std::string(what) + (quit ? ", the next one ran well, and a person quit it" : ", and the next one runs on"));
+            CloseHandle(first);
+        }
+    }
+    // A slow computer: the program begins and listens long after the start.
+    for (const bool isService : {false, true}) {
+        const HANDLE host = waitingProcess(), service = isService ? waitingProcess() : nullptr;
+        const DWORD serviceId = isService ? GetProcessId(service) : 0;
+        updater::WatchedProgram late(updater::fileTimeNow() - 60 * 10000000ULL);
+        CHECK(!late.hasFirst());
+        late.watchFirst(isService ? serviceId : GetProcessId(host), isService);
+        CHECK(late.hasFirst() && !late.hasFailed() && late.see(GetProcessId(host), serviceId, 1));
+        end(host, isService ? 0 : person);
+        if (service) end(service, person);
+        SAME(late.wasQuit() && !late.hasFailed(), true, isService ? "a late service, and a person stopped it" : "a late program, and a person quit it");
+        CloseHandle(host);
+        if (service) CloseHandle(service);
+    }
+    // The service itself ends before a host of it listens. After it there is another service, or none.
+    struct ServiceCase { DWORD code; bool nextIsService, fine; const char* what; };
+    for (const auto& [code, nextIsService, fine, what] : {
+             ServiceCase{STATUS_ACCESS_VIOLATION, true, false, "the service crashed"},
+             ServiceCase{0, true, false, "another program stopped the service, and it was started again"},
+             ServiceCase{0, false, true, "Remote Unlock was turned off"}}) {
+        const HANDLE first = waitingProcess();
+        updater::WatchedProgram program;
+        program.watchFirst(GetProcessId(first), true);
+        CHECK(!program.hasFailed());
+        end(first, code);
+        const HANDLE host = waitingProcess(), service = nextIsService ? waitingProcess() : nullptr;
+        program.see(GetProcessId(host), service ? GetProcessId(service) : 0, 1);
+        SAME(program.hasFailed(), !fine, what);
+        end(host, 1);
+        if (service) end(service, 1);
+        for (const HANDLE process : {first, host, service}) if (process) CloseHandle(process);
+    }
+}
+
+// The service starts the next host by itself, so only its mark shows a host that never listened. This program
+// takes the part of the service, with a registry in a file of its own.
+void testTheServiceTellsTheCheckOfAFault() {
+    const HANDLE host = waitingProcess(), other = waitingProcess();
+    struct Case { bool hasCode; DWORD code; bool fault; const char* what; };
+    for (const auto& [hasCode, code, fault, what] : {
+             Case{true, STATUS_ACCESS_VIOLATION, true, "a host crashed"}, Case{true, 0, true, "a host ended by itself"},
+             Case{false, 0, true, "nobody knows how a host ended"}, Case{true, updater::kEndOfSession, false, "somebody signed out"},
+             Case{true, 0xC0000142, false, "Windows did not load a host"}, Case{true, 0xC000026B, false, "Windows did not load a host at a sign-out"}}) {
+        const TempFolder folder;
+        HKEY own = nullptr;
+        CHECK(RegLoadAppKeyW(folder.file(L"registry").c_str(), &own, KEY_ALL_ACCESS, 0, 0) == ERROR_SUCCESS);
+        if (!own) continue;
+        {
+            const uint64_t now = updater::fileTimeNow();
+            updater::WatchedProgram early(now, own), seen(now, own), another(now, own);
+            early.watchFirst(GetCurrentProcessId(), true);
+            seen.see(GetProcessId(host), GetCurrentProcessId(), 1);
+            another.see(GetProcessId(host), GetProcessId(other), 1);
+            SAME(serviceWithHostFault(own), 0, "no mark");
+            CHECK(!early.hasFailed() && !seen.hasFailed() && !another.hasFailed());
+            markHostFault(hasCode, code, own);
+            SAME(serviceWithHostFault(own), fault ? updater::lifeOf(GetCurrentProcess()).began : 0, "the mark names the service");
+            SAME(early.hasFailed(), fault, std::string(what) + ", and none has listened yet");
+            SAME(seen.hasFailed(), fault, std::string(what) + ", and the next one listens");
+            SAME(another.hasFailed(), false, std::string(what) + ", but of a service from before the update");
+        }
+        RegCloseKey(own);
+    }
+    for (const HANDLE process : {host, other}) {
+        end(process, 1);
+        CloseHandle(process);
+    }
+}
+
+// How an update gets hold of the program that it starts itself, or that the setup of the person starts for it.
+void testTheStartedProgramIsKnown() {
+    const TempFolder folder;
+    const DWORD self = GetCurrentProcessId();
+    wchar_t path[MAX_PATH]{};
+    GetModuleFileNameW(nullptr, path, MAX_PATH);
+    SAME(updater::programStartedBy(self, path, 100) == nullptr, true, "nothing is started yet");
+    HANDLE started = nullptr;
+    CHECK(startForThisUser(path, L"--stay", folder.path, &started) && started);
+    const HANDLE found = updater::programStartedBy(self, path, 5000);
+    SAME(GetProcessId(found), GetProcessId(started), "the setup has started it");
+    SAME(updater::programStartedBy(self, folder.file(L"TailRemote.exe"), 100) == nullptr, true, "another program");
+    SAME(updater::programStartedBy(GetProcessId(started), path, 100) == nullptr, true, "started by another process");
+    end(started, STATUS_ACCESS_VIOLATION);
+    DWORD code = 0;
+    CHECK(GetExitCodeProcess(found, &code));
+    SAME(code, STATUS_ACCESS_VIOLATION, "its end can be read");
+    CloseHandle(found);
+    CloseHandle(started);
+}
+
+// The part of the service that starts its hosts, with programs of this test as hosts.
+void testTheServiceRemembersEachFaultOfItsHosts() {
+    enum End { Stays, Hangs, Crashes, EndsByItself, NewSession, HangsInNewSession };
+    struct Case { std::vector<End> hosts; bool person, quit; const char* what; };
+    for (const auto& one : {
+             Case{{Stays}, true, true, "a person stops the service"},
+             Case{{Stays}, false, false, "another program stops the service"},
+             Case{{Hangs}, true, false, "the host hangs when a person stops the service"},
+             Case{{Crashes, Stays}, true, false, "a host crashed before a person stops the service"},
+             Case{{EndsByItself, Stays}, true, false, "a host ended by itself before a person stops the service"},
+             Case{{Crashes, NewSession, Stays}, true, false, "a host crashed long before"},
+             Case{{NewSession, Stays}, true, true, "the screen changed to another session"},
+             Case{{HangsInNewSession, Stays}, true, false, "a host hung when the session changed"}}) {
+        const std::wstring name = L"Local\\TailRemote-test-stop-" + std::to_wstring(GetCurrentProcessId());
+        const HANDLE stop = CreateEventW(nullptr, TRUE, FALSE, nullptr), changed = CreateEventW(nullptr, FALSE, FALSE, nullptr),
+                     stopHost = CreateEventW(nullptr, TRUE, FALSE, name.c_str()), byPerson = CreateEventW(nullptr, FALSE, FALSE, nullptr);
+        std::vector<HANDLE> hosts;
+        std::atomic<size_t> started{0};
+        std::atomic<DWORD> session{1};
+        std::atomic<int> logged{0};
+        bool quit = false;
+        std::thread service([&] {
+            quit = keepHost({stop, changed, stopHost, nullptr, byPerson, [&] { return session.load(); },
+                             [&](DWORD) {
+                                 const End how = one.hosts[std::min(hosts.size(), one.hosts.size() - 1)];
+                                 const HANDLE host = how == Hangs || how == HangsInNewSession ? waitingProcess() : startSelf(L"--until " + name);
+                                 HANDLE copy = nullptr;
+                                 DuplicateHandle(GetCurrentProcess(), host, GetCurrentProcess(), &copy, 0, FALSE, DUPLICATE_SAME_ACCESS);
+                                 hosts.push_back(copy);
+                                 ++started;
+                                 return host;
+                             },
+                             [&](DWORD, DWORD, bool, DWORD, DWORD) { ++logged; }});
+        });
+        int faults = 0;
+        for (size_t i = 0; i < one.hosts.size(); ++i) {
+            for (int n = 0; n < 400 && started <= i; ++n) Sleep(50);
+            Sleep(300); // it waits for its event now
+            const End how = one.hosts[i];
+            if (started <= i) CHECK(!"the next host did not start");
+            else if (how == NewSession || how == HangsInNewSession) ++session;
+            else if (how == Crashes || how == EndsByItself) end(hosts[i], how == Crashes ? STATUS_ACCESS_VIOLATION : 0), ++faults;
+        }
+        if (one.person) SetEvent(byPerson);
+        SetEvent(stop);
+        service.join();
+        SAME(quit, one.quit, one.what);
+        SAME(logged.load(), faults, std::string(one.what) + ": ends in the log");
+        for (const HANDLE host : hosts) {
+            SAME(WaitForSingleObject(host, 0), WAIT_OBJECT_0, std::string(one.what) + ": no host is left");
+            TerminateProcess(host, 1);
+            CloseHandle(host);
+        }
+        for (const HANDLE event : {stop, changed, stopHost, byPerson}) CloseHandle(event);
+    }
 }
 
 } // namespace
 
 int main(int argc, char** argv) {
+    if (argc == 6 && std::strcmp(argv[1], "--answer") == 0) {
+        WSADATA wsa{};
+        if (WSAStartup(MAKEWORD(2, 2), &wsa) != 0) return 2;
+        return EndingHost::run(i18n::toWide(argv[2]), std::atoi(argv[3]), argv[4], std::strtoul(argv[5], nullptr, 10));
+    }
+    if (argc == 3 && std::strcmp(argv[1], "--until") == 0) {
+        const HANDLE event = OpenEventW(SYNCHRONIZE, FALSE, i18n::toWide(argv[2]).c_str());
+        return event && WaitForSingleObject(event, 60000) == WAIT_OBJECT_0 ? 0 : 1;
+    }
     // One test runs this program in the place of TailRemote.
     if (argc == 2 && std::strcmp(argv[1], "--stay") == 0) {
         Sleep(60000);
@@ -797,9 +1318,20 @@ int main(int argc, char** argv) {
     testNobodyElseOpensTheCopies(false);
     testNobodyElseOpensTheCopies(true);
     testSteadyTime();
+    testTimeOfAQuit();
     testOnlyTheRightAccountsMayBeTheHost();
     testScreenUser();
     testProof();
+    testAQuestionIsANewVisitWithOneLimit();
+    testOnlyTheEndOfTheWatchedRunCounts();
+    testNoRunMakesTheFaultOfAnotherOneGood();
+    testANewVersionThatAPersonQuitsStays();
+    testAFaultBeforeAQuitIsNotForgotten();
+    testASilenceStartsTheTimeAgain();
+    testAnEndBeforeTheFirstAnswerCounts();
+    testTheServiceTellsTheCheckOfAFault();
+    testTheStartedProgramIsKnown();
+    testTheServiceRemembersEachFaultOfItsHosts();
     WSACleanup();
     return finishTests("test_update_rollback");
 }

@@ -639,13 +639,15 @@ int runApplyUpdate(const std::vector<std::wstring>& args) {
               swap.prepare(sourceDir, targetDir, hardenForService);
     if (ok) {
         bool serviceWasRunning = false;
-        const auto start = [&] {
+        // `process` gets the program if it is the host.
+        const auto start = [&](HANDLE* process) {
             if (serviceWasRunning) startTailRemoteService();
             if (serviceWasRunning && !relaunchPanel) return;
             const wchar_t* how = serviceWasRunning ? L"--panel" : relaunchPanel ? L"" : L"--tray";
+            if (serviceWasRunning) process = nullptr;
             // With Remote Unlock, this program has the rights of the system. The window must not get them.
-            if (processAccount(GetCurrentProcessId()).sid == L"S-1-5-18") startForScreenUser(hostExe, how, targetDir);
-            else ShellExecuteW(nullptr, L"open", hostExe.c_str(), how, targetDir.c_str(), SW_SHOWNORMAL);
+            if (processAccount(GetCurrentProcessId()).sid == L"S-1-5-18") startForScreenUser(hostExe, how, targetDir, process);
+            else startForThisUser(hostExe, how, targetDir, process);
         };
         FileSwap::Steps steps;
         steps.stop = [&] {
@@ -663,12 +665,13 @@ int runApplyUpdate(const std::vector<std::wstring>& args) {
         };
         steps.start = [&] {
             ensureFirewallRules(hostExe);
-            start();
+            start(&question.started);
             return true;
         };
         steps.proven = [&] { return newVersionRuns(question); };
-        steps.startOld = start;
+        steps.startOld = [&] { start(nullptr); };
         ok = swap.exchange(steps);
+        if (question.started) CloseHandle(question.started);
         if (ok) swap.finish();
         else logPutBack(question.version, currentVersion(), swap.isBack());
     }

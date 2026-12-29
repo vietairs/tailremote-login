@@ -134,11 +134,12 @@ bool canStartProgram();
 // The account that such a TailRemote runs in, if it is not the account of the installer. Else empty.
 std::wstring programStarter();
 // `startProgram` is for a silent installation, and starts what is in the folder at that moment. False if
-// it could not. An update then also proves that the new version runs. If it does not, or if a file could
-// not be exchanged, the version before is back and runs again.
+// it could not. It also gives the process to whoever asks, who then closes it. An update then also proves
+// that the new version runs. If it does not, or if a file could not be exchanged, the version before is back
+// and runs again.
 bool performInstall(const std::wstring &targetDirStr, bool installService, bool desktopShortcut,
                     std::wstring &errOut, uint32_t *codeOut = nullptr,
-                    const std::function<bool()> &startProgram = {});
+                    const std::function<bool(HANDLE *)> &startProgram = {});
 bool performUninstall(std::wstring &errOut, uint32_t *codeOut = nullptr);
 InstallerLaunchArgs parseInstallerCommandLine(const std::wstring &defaultDir, std::string &langOut);
 std::optional<int> runInstallerWorkerOrSilent(const InstallerLaunchArgs &args, const std::wstring &installDir);

@@ -24,5 +24,10 @@ DWORD listeningProcess(int port);
 // Whether the process is the running service itself, one that the service started from `image`,
 // or another process of the system from `image`.
 bool isSystemProcess(DWORD pid, const wchar_t* service, const wchar_t* image);
+// The process of the running service, if it has started this one from `image`. Else 0.
+DWORD serviceThatStarted(DWORD pid, const wchar_t* service, const wchar_t* image);
+
+// The process of a running service, or 0.
+DWORD runningServiceProcess(const wchar_t* name);
 
 } // namespace tv

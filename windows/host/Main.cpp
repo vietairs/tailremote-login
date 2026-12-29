@@ -10,6 +10,7 @@
 #include "SettingsStore.h"
 #include "Tailnet.h"
 #include "transfer/Transfer.h"
+#include "updater/UpdateProof.h"
 #include "updater/Updater.h"
 #include "VirtualDisplay.h"
 #include "WinFs.h"
@@ -35,6 +36,7 @@ namespace {
 std::atomic_bool quitting = false;
 std::atomic_bool hostRuns = false;
 std::atomic_bool quitRequested = false;
+bool quitByPerson = false; // only the thread of the window uses it
 HANDLE stopEvent = nullptr;
 NOTIFYICONDATAW icon{sizeof(icon)};
 constexpr UINT tray = WM_APP + 1;
@@ -415,6 +417,7 @@ LRESULT CALLBACK messages(HWND window, UINT msg, WPARAM w, LPARAM l) {
                 quitting = true;
                 quitRequested = true;
             }
+            quitByPerson = true;
             if (stopEvent) SetEvent(stopEvent);
             closeOpenPanelsForPort(trayApiPort(), quitClosedPanelPids);
             DestroyWindow(window);
@@ -429,6 +432,8 @@ LRESULT CALLBACK messages(HWND window, UINT msg, WPARAM w, LPARAM l) {
         while (hostRuns && GetTickCount64() < deadline) Sleep(50);
         return 0;
     }
+    // From the command `stop`. All others that close this window give no reason.
+    if (msg == WM_CLOSE && w == tv::updater::kQuitByPerson) quitByPerson = true;
     if (msg == WM_DESTROY) {
         quitting = true;
         if (stopEvent) SetEvent(stopEvent);
@@ -483,6 +488,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR args, int show) {
     if (arg == L"--uninstall-service") return tv::uninstallService();
     if (arg == L"--start-service") return tv::startService();
     if (arg == L"--request-start-service") return tv::requestStartService();
+    if (arg == L"--stop-service") return tv::stopServiceForPerson();
     if (arg == L"--host") {
         tv::allowHighTimerResolution();
         HANDLE single = CreateMutexW(nullptr, FALSE, L"Global\\TailRemote.Host");
@@ -559,7 +565,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR args, int show) {
             if (!tv::serve(false, quitting, nullptr, nullptr, nullptr, &err)) {
                 std::wstring text = tv::i18n::toWide(err);
                 OutputDebugStringW(text.c_str());
-                MessageBoxW(nullptr, text.c_str(), L"TailRemote", MB_ICONERROR);
+                if (!text.empty()) MessageBoxW(nullptr, text.c_str(), L"TailRemote", MB_ICONERROR);
                 result = 1;
             }
             hostRuns = false;
@@ -620,5 +626,6 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR args, int show) {
     }
     CloseHandle(traySingle);
     if (hostSingle) CloseHandle(hostSingle);
-    return result;
+    // The last step: a program that hangs or crashes before this has not been quit.
+    return tv::updater::endCode(quitByPerson, result);
 }

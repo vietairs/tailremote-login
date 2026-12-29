@@ -508,8 +508,9 @@ int Server::bind(const char* address, int port) {
     freeaddrinfo(ai);
     return result;
 }
-void Server::listen_after_bind() {
+bool Server::listen_after_bind() {
     std::unique_lock lock(mutex);
+    bool wasStopped = true;
     while (listener != INVALID_SOCKET) {
         SOCKET listening = listener;
         lock.unlock();
@@ -525,6 +526,7 @@ void Server::listen_after_bind() {
                 if (acceptErr == WSAEMFILE || acceptErr == WSAENOBUFS) Sleep(10);
                 continue;
             }
+            wasStopped = false;
             break;
         }
         if (listener == INVALID_SOCKET || workers.size() >= 64) { closesocket(s); continue; }
@@ -549,6 +551,7 @@ void Server::listen_after_bind() {
         }).detach();
     }
     done.wait(lock, [&]{ return workers.empty(); });
+    return wasStopped;
 }
 void Server::stop() {
     std::lock_guard lock(mutex);

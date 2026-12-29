@@ -31,8 +31,8 @@ Answer in the language of the user.
    | macOS 14 or later | `TailRemote-<version>-arm64.dmg` | Copy `TailRemote.app` to `/Applications` |
    | macOS 13 | `TailRemote-<version>-arm64.zip` | The same |
    | Windows | `TailRemote-<version>-windows-x64-selfsigned-setup.exe` | Run it. Windows asks for administrator rights |
-   | Ubuntu, Debian | `tailremote_<version>_amd64.deb` | `sudo apt install ./<file>` |
-   | Arch, Omarchy | `tailremote-<version>-1-x86_64.pkg.tar.zst` | `sudo pacman -U ./<file>` |
+   | Ubuntu 24.04 or later, Debian 13 or later | `tailremote_<version>_amd64.deb` | `sudo apt install ./<file>` |
+   | Arch, Omarchy | `tailremote-<version>-1-x86_64.pkg.tar.zst`, with `_` for the `-` in the version, for example `tailremote-2.5.1_login.1-1-x86_64.pkg.tar.zst` | `sudo pacman -U ./<file>` |
 
    The Windows files without `-selfsigned` in the name have the same program without a signature.
 4. Compare the SHA-256. On a Mac also run `codesign --verify --deep --strict TailRemote.app`. The other files have no signature that the system knows, so the SHA-256 is the only check there.

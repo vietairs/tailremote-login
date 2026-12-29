@@ -79,7 +79,8 @@ public:
     void mount(const std::wstring& path);
     int bind_to_any_port(const char* address) { return bind(address, 0); }
     bool bind_to_port(const char* address, int port) { return bind(address, port) > 0; }
-    void listen_after_bind();
+    // Returns after the end: true after stop(), false if the listener broke by itself.
+    bool listen_after_bind();
     void stop();
 private:
     struct Route { std::string method, path; Handler handler; StreamHandler stream; };

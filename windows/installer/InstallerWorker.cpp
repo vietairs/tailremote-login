@@ -49,12 +49,13 @@ bool isRunningAsSystem() {
     return ProcessIdToSessionId(GetCurrentProcessId(), &sessionId) && sessionId == 0;
 }
 
-bool startInstalled(const std::wstring &installDir, bool openPanel) {
+// `process` gets the program, which the caller closes, or null if nobody knows it.
+bool startInstalled(const std::wstring &installDir, bool openPanel, HANDLE *process = nullptr) {
     auto app = tv::fs::join(installDir, L"TailRemote.exe");
     if (!tv::fs::exists(app)) return false;
-    if (isRunningAsSystem()) return tv::startForScreenUser(app, openPanel ? L"" : L"--tray", installDir);
-    return reinterpret_cast<INT_PTR>(ShellExecuteW(nullptr, L"open", app.c_str(), openPanel ? nullptr : L"--tray",
-                                                   installDir.c_str(), SW_SHOWNORMAL)) > 32;
+    const std::wstring how = openPanel ? L"" : L"--tray";
+    return isRunningAsSystem() ? tv::startForScreenUser(app, how, installDir, process)
+                               : tv::startForThisUser(app, how, installDir, process);
 }
 
 // The setup that asked for administrator rights waits for this event and starts TailRemote itself. So it
@@ -75,12 +76,14 @@ HANDLE createStartEvent() {
     return event;
 }
 
-bool startThroughSetup() {
+bool startThroughSetup(const std::wstring &installDir, HANDLE *process) {
     if (gSetupUiPid == 0) return false;
     HANDLE event = OpenEventW(EVENT_MODIFY_STATE, FALSE, startEventName(gSetupUiPid).c_str());
     if (!event) return false;
     const bool ok = SetEvent(event) != FALSE;
     CloseHandle(event);
+    // Without an answer in this time, the check goes on without it.
+    if (ok && process) *process = tv::updater::programStartedBy(gSetupUiPid, tv::fs::join(installDir, L"TailRemote.exe"), 10000);
     return ok;
 }
 
@@ -203,9 +206,9 @@ std::optional<int> runInstallerWorkerOrSilent(const InstallerLaunchArgs &args, c
         uint32_t code = 0;
         bool installSvc = args.silentRemoteUnlock.value_or(isServiceInstalled());
         bool ok = args.uninstall ? performUninstall(err, &code)
-                                 : performInstall(installDir, installSvc, false, err, &code, [&] {
-                                       return startThroughSetup() ||
-                                              startInstalled(installDir, args.openPanelAfterSilent);
+                                 : performInstall(installDir, installSvc, false, err, &code, [&](HANDLE *process) {
+                                       return startThroughSetup(installDir, process) ||
+                                              startInstalled(installDir, args.openPanelAfterSilent, process);
                                    });
         return ok ? 0 : static_cast<int>(code ? code : 1u);
     }

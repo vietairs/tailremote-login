@@ -4,6 +4,21 @@ All notable changes to TailRemote are documented in this file.
 Each release section is the single source of truth for GitHub Release notes (extracted via `python3 scripts/extract-changelog.py <version>`).
 The day of each version with `-login.` in the number is the day in UTC, the same as in `SOURCE.txt`.
 
+## v2.5.1-login.2 (2026-12-29)
+
+This is a changed version of TailRemote 2.5.1, like 2.5.1-login.1. It is not made, checked or supported by Lewis Orton, who wrote [TailRemote](https://github.com/LewisOrton/tailremote).
+
+**After you update from 2.5.1-login.1, wait 90 seconds before you quit TailRemote** on a Mac, or if you use the portable version on Windows. The old version still checks this one update, and it does not have the corrections below.
+
+### Fixes
+- **Quit after an update** (macOS and Windows): if you quit a new version that ran well, it stays installed and closed. Before, the old version could come back and start again.
+- **A new version that crashes** (macOS and Windows): one crash that is seen soon after an update, before the new version has run well for 15 seconds, brings the old version back, also if the new one is started again. Before, a broken new version could stay.
+- **A new version that is silent for a short time** (macOS and Windows): the check after an update now also sees a short silence, and a new version that takes no new connections no longer counts as running.
+- **Linux guide**: it now says how to remove TailRemote, what the software encoder needs, and that the package needs Debian 13 or later.
+
+### Known limits
+- **Quit & Reopen** on a Mac: if macOS restarts TailRemote in this way in the first 90 seconds after an update, for example after you allow a permission, the old version comes back. Update again, and wait until the 90 seconds are over.
+
 ## v2.5.1-login.1 (2026-12-29)
 
 This is a changed version of TailRemote 2.5.1. The changes began on 2026-12-24. They are not made, checked or supported by Lewis Orton, who wrote [TailRemote](https://github.com/LewisOrton/tailremote). Versions with `-login.` in the number come from this changed version. All other entries below describe the original project.

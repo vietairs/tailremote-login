@@ -25,15 +25,15 @@ The changes began on 2026-12-24. The main ones:
    | Mac with Apple silicon, macOS 14 or later | `TailRemote-<version>-arm64.dmg` |
    | Mac with Apple silicon, macOS 13 | `TailRemote-<version>-arm64.zip` |
    | Windows 10 or 11, 64-bit Intel or AMD | See [Windows files](#windows-files) |
-   | Ubuntu 24.04 or later, Debian | `tailremote_<version>_amd64.deb`, or `_arm64.deb` when the release has one |
-   | Arch Linux, Omarchy | `tailremote-<version>-1-x86_64.pkg.tar.zst` (with `_` for the `-` in the version) |
+   | Ubuntu 24.04 or later, Debian 13 or later | `tailremote_<version>_amd64.deb`, or `_arm64.deb` when the release has one |
+   | Arch Linux, Omarchy | `tailremote-<version>-1-x86_64.pkg.tar.zst` (with `_` for the `-` in the version, for example `tailremote-2.5.1_login.1-1-x86_64.pkg.tar.zst`) |
 
 2. [Compare the SHA-256](#compare-the-sha-256). Do not install a file that does not match.
 3. Install it:
    - **Mac:** open the file and put `TailRemote.app` into the folder Applications.
    - **Windows:** run the installer. Or extract the `.zip` into a folder of your own and run `TailRemote.exe`.
    - **Ubuntu, Debian:** `sudo apt install ./tailremote_<version>_amd64.deb`, then `systemctl --user enable --now tailremote-host.service`
-   - **Arch:** `sudo pacman -U ./tailremote-<version>-1-x86_64.pkg.tar.zst`, then the same `systemctl` command
+   - **Arch:** `sudo pacman -U ./tailremote-<version>-1-x86_64.pkg.tar.zst`, also with `_` for the `-` in the version, then the same `systemctl` command
 4. Turn the login on. Run this on the computer that you want to control:
 
    ```sh

@@ -392,7 +392,7 @@ static std::wstring installedVersion() {
 }
 
 bool performInstall(const std::wstring &targetDirStr, bool installService, bool desktopShortcut,
-                    std::wstring &errOut, uint32_t *codeOut, const std::function<bool()> &startProgram) {
+                    std::wstring &errOut, uint32_t *codeOut, const std::function<bool(HANDLE *)> &startProgram) {
     if (codeOut) *codeOut = 0;
     auto failCode = [&](uint32_t code) {
         if (codeOut) *codeOut = code;
@@ -537,7 +537,8 @@ bool performInstall(const std::wstring &targetDirStr, bool installService, bool 
             serviceCode = changeService(L"--uninstall-service", 15000, tv::SetupStage::ServiceRemove, tv::SetupStage::ServiceRemove);
         // A computer that nobody is signed in to can be reached only through the service.
         if (askProof && hadService && installService && serviceCode != 0 && tv::startService() != 0) return false;
-        if (startProgram) started = startProgram();
+        // With the service, the program is only the icon.
+        if (startProgram) started = startProgram(isServiceInstalled() ? nullptr : &question.started);
         return true;
     };
     if (askProof) {
@@ -556,10 +557,12 @@ bool performInstall(const std::wstring &targetDirStr, bool installService, bool 
         else if (!hadService && isServiceInstalled())
             changeService(L"--uninstall-service", 15000, tv::SetupStage::ServiceRemove, tv::SetupStage::ServiceRemove);
         // In the window, the window itself starts it.
-        if (startProgram) startProgram();
+        if (startProgram) startProgram(nullptr);
     };
 
-    if (!swap.exchange(steps)) {
+    const bool stays = swap.exchange(steps);
+    if (question.started) CloseHandle(question.started);
+    if (!stays) {
         removeMadeDir();
         if (isUpdate) {
             const auto &before = question.before.version;

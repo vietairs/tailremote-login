@@ -1,6 +1,6 @@
 # Linux host
 
-Native C11 Wayland host with PipeWire audio, Wayland/portal capture and input, hardware HEVC/H.264 encoding (NVENC, VA-API, and x264/OpenH264 software fallback), native Wayland Hub UI, clipboard sync (`wl-clipboard`), sleep inhibit, Wake-on-LAN, and in-app updates.
+Native C11 Wayland host with PipeWire audio, Wayland/portal capture and input, hardware HEVC/H.264 encoding (NVENC, VA-API), a software fallback for H.264 with x264 or OpenH264 (see [Software encoder](#software-encoder)), native Wayland Hub UI, clipboard sync (`wl-clipboard`), sleep inhibit, Wake-on-LAN, and in-app updates.
 
 ## Install
 
@@ -9,7 +9,7 @@ Native C11 Wayland host with PipeWire audio, Wayland/portal capture and input, h
   sudo pacman -U tailremote-*.pkg.tar.zst
   systemctl --user enable --now tailremote-host.service
   ```
-- **Ubuntu 24.04+ / Debian (amd64 / arm64):**
+- **Ubuntu 24.04+ / Debian 13+ (amd64 / arm64):**
   ```sh
   sudo apt install ./tailremote*amd64.deb   # or tailremote*arm64.deb
   systemctl --user enable --now tailremote-host.service
@@ -20,6 +20,30 @@ Linux packages carry no signature. Before you install one, compare its SHA-256 c
 Enable HTTPS Certificates in your [Tailscale Admin Console](https://login.tailscale.com/admin/dns) (or switch TailRemote to **LAN / VPN** mode), then run `tailremote status` or open the Hub UI (`tailremote`) to connect.
 
 If Tailscale is not installed and no setting is saved, the host turns on LAN / VPN mode (Direct Network, plain HTTP on TCP `7444` by default) by itself. Install Tailscale first if you want Tailscale mode only. TailRemote is made for a computer that one person uses. See [SECURITY.md](../SECURITY.md).
+
+### Software encoder
+
+Without a usable hardware encoder, for example in a virtual machine, the host needs the library x264 or OpenH264. Without one of them there is no picture, and `tailremote status` shows `encoder=none`.
+
+- **Arch Linux / Omarchy:** the package does not install it. It only names `x264` as an optional dependency. Install it, then restart the host:
+  ```sh
+  sudo pacman -S x264
+  systemctl --user restart tailremote-host.service
+  ```
+- **Ubuntu / Debian:** the package recommends x264 or OpenH264, and `apt` installs recommended packages by default. If you turned that off, install the x264 library of your system (`libx264-164` on Ubuntu 24.04), then restart the host with the same `systemctl` command.
+
+## Remove
+
+Stop the host first, as the account that runs it and without `sudo`. Then remove the package:
+
+```sh
+systemctl --user disable --now tailremote-host.service
+sudo apt remove tailremote        # Arch: sudo pacman -R tailremote
+```
+
+The order matters. If you only remove the package, the host keeps running and other devices can still reach it. If that has happened, restart the computer.
+
+The settings, the password, the passkeys and the signed-in devices stay in `~/.config/tailremote` (or in `$XDG_CONFIG_HOME/tailremote`, if you set that variable). A later installation uses them again, and login is then still on. To remove them too, delete that folder after you remove the package: `rm -r ~/.config/tailremote`. Login is then off after a new installation, until you set a password again. Copies of transferred files can also stay in `~/.cache/tailremote`. You can delete that folder too.
 
 ## Login
 

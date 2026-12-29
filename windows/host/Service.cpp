@@ -7,6 +7,7 @@
 #include "Tailnet.h"
 #include "ProtectedFs.h"
 #include "WinFs.h"
+#include "updater/UpdateProof.h"
 #include <objbase.h>
 #include <sddl.h>
 #include <shellapi.h>
@@ -26,7 +27,9 @@ constexpr wchar_t kServiceDeps[] = L"Tcpip\0";
 static_assert(sizeof(kServiceDeps) == 7 * sizeof(wchar_t));
 constexpr wchar_t kStopEventName[] = L"Global\\TailRemote.ServiceStop";
 constexpr wchar_t kSasEventName[] = L"Global\\TailRemote.SendSAS";
+constexpr wchar_t kPersonEventName[] = L"Global\\TailRemote.StoppedByPerson";
 constexpr wchar_t kServiceDiagKey[] = L"SOFTWARE\\TailRemote\\ServiceDiag";
+constexpr wchar_t kHostFaultValue[] = L"HostFaultInServiceFrom";
 
 struct ScHandle {
     SC_HANDLE h = nullptr;
@@ -44,6 +47,7 @@ SERVICE_STATUS_HANDLE gStatusHandle = nullptr;
 SERVICE_STATUS gStatus{};
 HANDLE gServiceStop = nullptr;
 HANDLE gSessionEvent = nullptr;
+bool gQuitByPerson = false;
 
 void reportStatus(DWORD state, DWORD exitCode = NO_ERROR, DWORD waitHint = 0) {
     gStatus.dwServiceType = SERVICE_WIN32_OWN_PROCESS;
@@ -145,23 +149,25 @@ void logChildExit(DWORD pid, DWORD sessionId, bool hasExitCode, DWORD exitCode, 
     } else {
         RegDeleteKeyValueW(HKEY_LOCAL_MACHINE, kServiceDiagKey, L"LastChildExitCode");
     }
+    markHostFault(hasExitCode, exitCode);
 }
 
-void stopChild(HANDLE& child, HANDLE stopEvent) {
-    if (!child) return;
+// True if the host still ran, and then ended without force and without an error.
+bool stopChild(HANDLE& child, HANDLE stopEvent) {
+    if (!child) return false;
+    const bool ran = WaitForSingleObject(child, 0) == WAIT_TIMEOUT;
     if (stopEvent) SetEvent(stopEvent);
-    if (WaitForSingleObject(child, 3000) == WAIT_TIMEOUT) {
+    DWORD code = 1;
+    const bool ended = WaitForSingleObject(child, 3000) == WAIT_OBJECT_0;
+    const bool good = ran && ended && GetExitCodeProcess(child, &code) && code == 0;
+    if (!ended) {
         TerminateProcess(child, 0);
         WaitForSingleObject(child, 1000);
     }
     CloseHandle(child);
     child = nullptr;
     if (stopEvent) ResetEvent(stopEvent);
-}
-
-void endHost(HANDLE& child, HANDLE stopEvent, HostEnd why) {
-    stopChild(child, stopEvent);
-    if (takesAddressDown(why)) takeAddressDownForLogin();
+    return good;
 }
 
 bool ensureSoftwareSasPolicy() {
@@ -184,10 +190,11 @@ bool ensureSoftwareSasPolicy() {
         REG_DWORD, &desired, sizeof(desired)) == ERROR_SUCCESS;
 }
 
-HANDLE createSystemOnlyEvent(const wchar_t* name) {
+// Null if there is one of this name already, because somebody else can have made it.
+HANDLE createProtectedEvent(const wchar_t* name, const wchar_t* rights) {
     PSECURITY_DESCRIPTOR sd = nullptr;
     if (!ConvertStringSecurityDescriptorToSecurityDescriptorW(
-            L"D:P(A;;GA;;;SY)", SDDL_REVISION_1, &sd, nullptr)) {
+            rights, SDDL_REVISION_1, &sd, nullptr)) {
         return nullptr;
     }
     SECURITY_ATTRIBUTES sa{sizeof(sa), sd, FALSE};
@@ -228,62 +235,13 @@ VOID WINAPI serviceMain(DWORD, LPWSTR*) {
 
     reportStatus(SERVICE_RUNNING);
     ensureFirewallRules(fs::join(executableDirectory(), L"TailRemote.exe"));
-    WinHandle sasEvt{ensureSoftwareSasPolicy() ? createSystemOnlyEvent(kSasEventName) : nullptr};
+    WinHandle sasEvt{ensureSoftwareSasPolicy() ? createProtectedEvent(kSasEventName, L"D:P(A;;GA;;;SY)") : nullptr};
+    // Windows does not say who stops a service. So the command `stop` says it here, and only an administrator can.
+    WinHandle personEvt{createProtectedEvent(kPersonEventName, L"D:P(A;;GA;;;SY)(A;;GA;;;BA)")};
 
-    HANDLE child = nullptr;
-    DWORD childSession = 0xFFFFFFFF;
-    ULONGLONG lastSasMs = 0;
-    while (WaitForSingleObject(stopEvt, 0) != WAIT_OBJECT_0) {
-        DWORD active = WTSGetActiveConsoleSessionId();
-        if (active != 0xFFFFFFFF && (!child || active != childSession)) {
-            endHost(child, childStopEvt, HostEnd::NewSession);
-            ResetEvent(childStopEvt);
-            child = launchHostInSession(active);
-            childSession = child ? active : 0xFFFFFFFF;
-        }
-        HANDLE waits[4]{};
-        DWORD count = 0;
-        const DWORD stopIdx = count++;
-        waits[stopIdx] = stopEvt;
-        const DWORD sessIdx = count++;
-        waits[sessIdx] = sessEvt;
-        DWORD sasIdx = 0xFFFFFFFF;
-        if (sasEvt) {
-            sasIdx = count++;
-            waits[sasIdx] = sasEvt;
-        }
-        DWORD childIdx = 0xFFFFFFFF;
-        if (child) {
-            childIdx = count++;
-            waits[childIdx] = child;
-        }
-        DWORD result = WaitForMultipleObjects(count, waits, FALSE, child ? 5000 : 1000);
-        if (result == WAIT_OBJECT_0 + stopIdx) break;
-        if (result == WAIT_OBJECT_0 + sessIdx) {
-            settings::refreshLocalKeyAcl();
-        }
-        if (sasIdx != 0xFFFFFFFF && result == WAIT_OBJECT_0 + sasIdx) {
-            const ULONGLONG now = GetTickCount64();
-            if (lastSasMs == 0 || now < lastSasMs || (now - lastSasMs) >= 500ULL) {
-                lastSasMs = now == 0 ? 1ULL : now;
-                invokeSendSas();
-            }
-            continue;
-        }
-        if (child && result == WAIT_OBJECT_0 + childIdx) {
-            DWORD exitCode = 0;
-            const bool hasExitCode = GetExitCodeProcess(child, &exitCode) != FALSE;
-            const DWORD queryErr = hasExitCode ? ERROR_SUCCESS : GetLastError();
-            const DWORD pid = GetProcessId(child);
-            logChildExit(pid, childSession, hasExitCode, exitCode, queryErr);
-            CloseHandle(child);
-            child = nullptr;
-            childSession = 0xFFFFFFFF;
-            if (WaitForSingleObject(stopEvt, 1000) == WAIT_OBJECT_0) break;
-        }
-    }
-
-    endHost(child, childStopEvt, HostEnd::ServiceStop);
+    gQuitByPerson = keepHost({stopEvt, sessEvt, childStopEvt, sasEvt, personEvt,
+                              WTSGetActiveConsoleSessionId, launchHostInSession, logChildExit});
+    if (takesAddressDown(HostEnd::ServiceStop)) takeAddressDownForLogin();
     gServiceStop = nullptr;
     gSessionEvent = nullptr;
     reportStatus(SERVICE_STOPPED);
@@ -382,6 +340,82 @@ struct ScopedMutexLock {
     }
 };
 } // namespace
+
+void markHostFault(bool hasExitCode, DWORD exitCode, HKEY root) {
+    // When somebody signs out, Windows ends the host, and may refuse to load the next one until the service goes
+    // on in another session. That says nothing about the program, which has not run in that case.
+    constexpr DWORD notLoaded = 0xC0000142, notLoadedAtSignOut = 0xC000026B; // from ntstatus.h
+    if (hasExitCode && (exitCode == updater::kEndOfSession || exitCode == notLoaded || exitCode == notLoadedAtSignOut)) return;
+    const uint64_t began = updater::lifeOf(GetCurrentProcess()).began;
+    if (began) RegSetKeyValueW(root, kServiceDiagKey, kHostFaultValue, REG_QWORD, &began, sizeof(began));
+}
+
+uint64_t serviceWithHostFault(HKEY root) {
+    uint64_t began = 0;
+    DWORD size = sizeof(began);
+    return RegGetValueW(root, kServiceDiagKey, kHostFaultValue, RRF_RT_REG_QWORD, nullptr, &began,
+                        &size) == ERROR_SUCCESS ? began : 0;
+}
+
+bool keepHost(const HostKeeper& parts) {
+    HANDLE child = nullptr;
+    DWORD childSession = 0xFFFFFFFF;
+    ULONGLONG lastSasMs = 0;
+    bool hadFault = false; // of any host since the start of the service, not only of the last one
+    while (WaitForSingleObject(parts.stop, 0) != WAIT_OBJECT_0) {
+        DWORD active = parts.session();
+        if (active != 0xFFFFFFFF && (!child || active != childSession)) {
+            if (child && !stopChild(child, parts.stopHost)) hadFault = true;
+            ResetEvent(parts.stopHost);
+            child = parts.launch(active);
+            childSession = child ? active : 0xFFFFFFFF;
+        }
+        HANDLE waits[4]{};
+        DWORD count = 0;
+        const DWORD stopIdx = count++;
+        waits[stopIdx] = parts.stop;
+        const DWORD sessIdx = count++;
+        waits[sessIdx] = parts.sessionChanged;
+        DWORD sasIdx = 0xFFFFFFFF;
+        if (parts.sendSas) {
+            sasIdx = count++;
+            waits[sasIdx] = parts.sendSas;
+        }
+        DWORD childIdx = 0xFFFFFFFF;
+        if (child) {
+            childIdx = count++;
+            waits[childIdx] = child;
+        }
+        DWORD result = WaitForMultipleObjects(count, waits, FALSE, child ? 5000 : 1000);
+        if (result == WAIT_OBJECT_0 + stopIdx) break;
+        if (result == WAIT_OBJECT_0 + sessIdx) {
+            settings::refreshLocalKeyAcl();
+        }
+        if (sasIdx != 0xFFFFFFFF && result == WAIT_OBJECT_0 + sasIdx) {
+            const ULONGLONG now = GetTickCount64();
+            if (lastSasMs == 0 || now < lastSasMs || (now - lastSasMs) >= 500ULL) {
+                lastSasMs = now == 0 ? 1ULL : now;
+                invokeSendSas();
+            }
+            continue;
+        }
+        if (child && result == WAIT_OBJECT_0 + childIdx) {
+            DWORD exitCode = 0;
+            const bool hasExitCode = GetExitCodeProcess(child, &exitCode) != FALSE;
+            const DWORD queryErr = hasExitCode ? ERROR_SUCCESS : GetLastError();
+            const DWORD pid = GetProcessId(child);
+            parts.logExit(pid, childSession, hasExitCode, exitCode, queryErr);
+            hadFault = true;
+            CloseHandle(child);
+            child = nullptr;
+            childSession = 0xFFFFFFFF;
+            if (WaitForSingleObject(parts.stop, 1000) == WAIT_OBJECT_0) break;
+        }
+    }
+
+    const bool good = stopChild(child, parts.stopHost);
+    return good && !hadFault && parts.byPerson && WaitForSingleObject(parts.byPerson, 0) == WAIT_OBJECT_0;
+}
 
 void wakeDisplay() {
     syncInputDesktop();
@@ -628,6 +662,24 @@ int requestStartService() {
     return 0;
 }
 
+bool askServiceToStop(SC_HANDLE service) {
+    WinHandle byPerson{OpenEventW(EVENT_MODIFY_STATE, FALSE, kPersonEventName)};
+    if (byPerson) SetEvent(byPerson);
+    SERVICE_STATUS status{};
+    if (ControlService(service, SERVICE_CONTROL_STOP, &status)) return true;
+    const DWORD error = GetLastError();
+    if (byPerson) ResetEvent(byPerson); // a later end has another reason
+    SetLastError(error);
+    return false;
+}
+
+int stopServiceForPerson() {
+    ScHandle scm{OpenSCManagerW(nullptr, nullptr, SC_MANAGER_CONNECT)};
+    if (!scm) return 1;
+    ScHandle svc{OpenServiceW(scm, kServiceName, SERVICE_STOP)};
+    return svc && askServiceToStop(svc) ? 0 : 1;
+}
+
 ServiceStartResult ensureServiceRunning(bool allowElevation, const std::atomic_bool* cancel) {
     if (isCancelled(cancel)) return {ServiceStartStatus::Cancelled, ""};
     ScHandle scm{OpenSCManagerW(nullptr, nullptr, SC_MANAGER_CONNECT)};
@@ -765,6 +817,7 @@ int runService() {
         {const_cast<LPWSTR>(kServiceName), serviceMain},
         {nullptr, nullptr}
     };
-    return StartServiceCtrlDispatcherW(table) ? 0 : 1;
+    const int result = StartServiceCtrlDispatcherW(table) ? 0 : 1; // the service runs in this call
+    return updater::endCode(gQuitByPerson, result);
 }
 } // namespace tv

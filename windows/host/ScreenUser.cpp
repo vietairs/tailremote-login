@@ -1,6 +1,7 @@
 #include "ScreenUser.h"
 #include <windows.h>
 #include <sddl.h>
+#include <shellapi.h>
 #include <userenv.h>
 #include <wtsapi32.h>
 
@@ -34,7 +35,9 @@ std::wstring screenUserSid() {
     return sid;
 }
 
-bool startForScreenUser(const std::wstring& app, const std::wstring& arguments, const std::wstring& folder) {
+bool startForScreenUser(const std::wstring& app, const std::wstring& arguments, const std::wstring& folder,
+                        HANDLE* process) {
+    if (process) *process = nullptr;
     const UserToken token;
     if (!token.handle) return false;
 
@@ -55,10 +58,26 @@ bool startForScreenUser(const std::wstring& app, const std::wstring& arguments, 
                                          hasEnvironment ? environment : nullptr, folder.c_str(), &si, &pi);
     if (ok) {
         CloseHandle(pi.hThread);
-        CloseHandle(pi.hProcess);
+        if (process) *process = pi.hProcess;
+        else CloseHandle(pi.hProcess);
     }
     if (hasEnvironment && environment) DestroyEnvironmentBlock(environment);
     return ok != FALSE;
+}
+
+bool startForThisUser(const std::wstring& app, const std::wstring& arguments, const std::wstring& folder,
+                      HANDLE* process) {
+    if (process) *process = nullptr;
+    SHELLEXECUTEINFOW info{sizeof(info)};
+    info.fMask = SEE_MASK_NOASYNC | (process ? SEE_MASK_NOCLOSEPROCESS : 0);
+    info.lpVerb = L"open";
+    info.lpFile = app.c_str();
+    info.lpParameters = arguments.empty() ? nullptr : arguments.c_str();
+    info.lpDirectory = folder.c_str();
+    info.nShow = SW_SHOWNORMAL;
+    if (!ShellExecuteExW(&info)) return false;
+    if (process) *process = info.hProcess;
+    return true;
 }
 
 } // namespace tv

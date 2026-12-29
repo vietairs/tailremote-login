@@ -658,7 +658,7 @@ bool serve(bool test, std::atomic_bool& quitting, void* fixtureWindow, const cha
         server.stop();
     });
     if (options && options->listening) options->listening(state.port);
-    server.listen_after_bind();
+    const bool wasStopped = server.listen_after_bind();
     stopDirectServer();
     maintenance.request_stop();
     maintenance.join();
@@ -667,6 +667,7 @@ bool serve(bool test, std::atomic_bool& quitting, void* fixtureWindow, const cha
     sessions.clear();
     if (state.physicalModes) restoreModes();
     if (!test && takesAddressDown(asService ? HostEnd::ChildOfService : HostEnd::Quit)) takeAddressDownForLogin();
-    return true;
+    // If the listener broke by itself, this is an error, also if somebody quits TailRemote right after it.
+    return wasStopped;
 }
 }

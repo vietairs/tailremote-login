@@ -56,21 +56,6 @@ DWORD processOf(const SocketOwner& owner) {
     return owner.made && began > owner.made && began <= fileTime(now) ? 0 : owner.pid;
 }
 
-DWORD runningServiceProcess(const wchar_t* name) {
-    DWORD pid = 0;
-    if (SC_HANDLE scm = OpenSCManagerW(nullptr, nullptr, SC_MANAGER_CONNECT)) {
-        if (SC_HANDLE svc = OpenServiceW(scm, name, SERVICE_QUERY_STATUS)) {
-            SERVICE_STATUS_PROCESS ssp{};
-            DWORD needed = 0;
-            if (QueryServiceStatusEx(svc, SC_STATUS_PROCESS_INFO, reinterpret_cast<LPBYTE>(&ssp), sizeof(ssp), &needed) &&
-                ssp.dwCurrentState == SERVICE_RUNNING) pid = ssp.dwProcessId;
-            CloseServiceHandle(svc);
-        }
-        CloseServiceHandle(scm);
-    }
-    return pid;
-}
-
 // For a process that this account may not look into.
 bool startedBy(DWORD parent, DWORD pid, const wchar_t* image) {
     HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
@@ -88,6 +73,21 @@ bool startedBy(DWORD parent, DWORD pid, const wchar_t* image) {
 }
 
 } // namespace
+
+DWORD runningServiceProcess(const wchar_t* name) {
+    DWORD pid = 0;
+    if (SC_HANDLE scm = OpenSCManagerW(nullptr, nullptr, SC_MANAGER_CONNECT)) {
+        if (SC_HANDLE svc = OpenServiceW(scm, name, SERVICE_QUERY_STATUS)) {
+            SERVICE_STATUS_PROCESS ssp{};
+            DWORD needed = 0;
+            if (QueryServiceStatusEx(svc, SC_STATUS_PROCESS_INFO, reinterpret_cast<LPBYTE>(&ssp), sizeof(ssp), &needed) &&
+                ssp.dwCurrentState == SERVICE_RUNNING) pid = ssp.dwProcessId;
+            CloseServiceHandle(svc);
+        }
+        CloseServiceHandle(scm);
+    }
+    return pid;
+}
 
 Account processAccount(DWORD pid, uint64_t before) {
     Account out;
@@ -143,6 +143,11 @@ bool isSystemProcess(DWORD pid, const wchar_t* service, const wchar_t* image) {
         return false;
     }
     return servicePid != 0 && startedBy(servicePid, pid, image);
+}
+
+DWORD serviceThatStarted(DWORD pid, const wchar_t* service, const wchar_t* image) {
+    const DWORD servicePid = runningServiceProcess(service);
+    return servicePid != 0 && startedBy(servicePid, pid, image) ? servicePid : 0;
 }
 
 } // namespace tv

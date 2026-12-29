@@ -2,6 +2,8 @@
 #include "Service.h"
 #include "Tailnet.h"
 #include "WinFs.h"
+#include "ProtectedFs.h"
+#include "updater/UpdateProof.h"
 #include <windows.h>
 #include <shellapi.h>
 #include <cstdio>
@@ -68,18 +70,20 @@ bool stopWindowsServiceIfRunning(bool& attempted, std::string& errOut) {
     attempted = true;
     bool stopRequested = false;
     if (canStop) {
-        SERVICE_STATUS st{};
-        stopRequested = ControlService(svc, SERVICE_CONTROL_STOP, &st) != FALSE;
+        stopRequested = askServiceToStop(svc);
     }
     if (!stopRequested) {
         wchar_t sysDir[MAX_PATH]{};
         GetSystemDirectoryW(sysDir, ARRAYSIZE(sysDir));
-        auto scExe = fs::join(sysDir, L"sc.exe");
+        // This program can say that a person asked. It gets administrator rights only from a protected folder.
+        const auto self = fs::join(executableDirectory(), L"TailRemote.exe");
+        const bool safe = fs::isTrustedServiceExecutable(self);
+        const auto program = safe ? self : fs::join(sysDir, L"sc.exe");
         SHELLEXECUTEINFOW sei{sizeof(sei)};
         sei.fMask = SEE_MASK_NOCLOSEPROCESS;
         sei.lpVerb = L"runas";
-        sei.lpFile = scExe.c_str();
-        sei.lpParameters = L"stop TailRemote";
+        sei.lpFile = program.c_str();
+        sei.lpParameters = safe ? L"--stop-service" : L"stop TailRemote";
         sei.nShow = SW_HIDE;
         if (ShellExecuteExW(&sei)) {
             if (sei.hProcess) {
@@ -158,7 +162,7 @@ int runStop() {
         DWORD pid = 0;
         GetWindowThreadProcessId(wnd, &pid);
         HANDLE proc = pid ? OpenProcess(SYNCHRONIZE, FALSE, pid) : nullptr;
-        PostMessageW(wnd, WM_CLOSE, 0, 0);
+        PostMessageW(wnd, WM_CLOSE, updater::kQuitByPerson, 0);
         if (proc) {
             // Also waits while the host takes its Tailscale address down.
             const bool gone = WaitForSingleObject(proc, 8000) == WAIT_OBJECT_0;

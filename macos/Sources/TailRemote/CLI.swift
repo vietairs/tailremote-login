@@ -61,7 +61,7 @@ enum TailRemoteCLI {
         case "start":
             code = runStart(args: rest)
         case "stop":
-            code = runStop()
+            code = runStop(others())
         case "url":
             code = runURL()
         case "status":
@@ -77,11 +77,7 @@ enum TailRemoteCLI {
         case "login":
             code = LoginCommand().run(rest)
         case "--prove-update": // for the update helper, not in the help
-            code = UpdateProof.run(rest) { version, ways, app in
-                UpdateProof.holds(version: version, ways: ways) {
-                    UpdateProof.listens(UpdateProof.programs(of: app)) ? fetchStatus() : nil
-                }
-            }
+            code = UpdateProof.run(rest) { proveUpdate(version: $0, ways: $1, app: $2) }
         default:
             printHelp()
             code = 2
@@ -154,11 +150,26 @@ enum TailRemoteCLI {
     }
 
     @inline(never)
-    private static func runStop() -> Int32 {
-        let stopped = others().filter { $0.terminate() }.map(\.processIdentifier)
+    static func runStop(_ running: [NSRunningApplication]) -> Int32 {
+        UpdateQuit.write(running.map(\.processIdentifier), to: UpdateQuit.requestURL)
+        let stopped = running.filter { $0.terminate() }.map(\.processIdentifier)
         guard waitForExit(stopped) else { return failC("TailRemote is still quitting.") }
         puts(stopped.isEmpty ? "TailRemote is not running." : "Stopped TailRemote.")
         return 0
+    }
+
+    static func proveUpdate(
+        version: String, ways: WaysIn, app: URL, port: UInt16 = TSAccess.localPort,
+        clock: () -> TimeInterval = UpdateProof.awakeTime, pause: () -> Void = { Thread.sleep(forTimeInterval: 1) },
+        ask: (() -> NSDictionary?)? = nil
+    ) -> Bool {
+        let program = WatchedProgram(), ask = ask ?? { fetchStatus(port: port, alone: true) }
+        return UpdateProof.holds(
+            version: version, ways: ways,
+            status: { program.status(of: UpdateProof.programs(of: app), port: port, ask: ask) },
+            quit: { program.wasQuit(running: UpdateProof.programs(of: app)) },
+            run: { program.name }, crashed: { program.hasCrashed }, clock: clock, pause: pause
+        )
     }
 
     @inline(never)
@@ -717,15 +728,22 @@ enum TailRemoteCLI {
     }
 
     @inline(never)
-    private static func fetchStatus() -> NSDictionary? {
-        guard case .response(let code, let data) = localRequest(method: "GET", path: "/api/status", body: nil),
+    private static func fetchStatus(port: UInt16 = TSAccess.localPort, alone: Bool = false) -> NSDictionary? {
+        guard case .response(let code, let data) = localRequest(method: "GET", path: "/api/status", body: nil, port: port, alone: alone),
               code == 200 else { return nil }
         return parseJSON(data)
     }
 
+    /// `alone` is for the check after an update. The request then has its own new connection, because an open one
+    /// still answers when the host takes no new ones. And `timeout` is the limit for the whole answer. Without
+    /// `alone`, each part of the answer has that time.
     @inline(never)
-    static func localRequest(method: UnsafePointer<CChar>, path: String, body: Data?, timeout: TimeInterval = 5) -> LocalRequestResult {
-        guard let url = URL(string: "http://127.0.0.1:17581" + path) else { return .transportError("Invalid local API URL.") }
+    static func localRequest(
+        method: UnsafePointer<CChar>, path: String, body: Data?, timeout: TimeInterval = 5,
+        port: UInt16 = TSAccess.localPort, alone: Bool = false
+    ) -> LocalRequestResult {
+        let origin = "http://127.0.0.1:" + String(port)
+        guard let url = URL(string: origin + path) else { return .transportError("Invalid local API URL.") }
         let methodStr = String(cString: method)
         var req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: timeout)
         req.httpMethod = methodStr
@@ -733,15 +751,22 @@ enum TailRemoteCLI {
             req.setValue(localKey, forHTTPHeaderField: LocalKeyStore.headerName)
         }
         if methodStr != "GET" && methodStr != "HEAD" {
-            req.setValue("http://127.0.0.1:17581", forHTTPHeaderField: "Origin")
+            req.setValue(origin, forHTTPHeaderField: "Origin")
         }
         if let body {
             req.httpBody = body
             req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         }
+        var session = URLSession.shared
+        if alone {
+            let config = URLSessionConfiguration.ephemeral
+            config.timeoutIntervalForResource = timeout
+            session = URLSession(configuration: config)
+        }
+        defer { if alone { session.invalidateAndCancel() } }
         let sem = DispatchSemaphore(value: 0)
         var result: LocalRequestResult = .transportError("Could not reach local TailRemote host.")
-        URLSession.shared.dataTask(with: req) { data, response, error in
+        session.dataTask(with: req) { data, response, error in
             if let http = response as? HTTPURLResponse {
                 result = .response(http.statusCode, data)
             } else if let urlErr = error as? URLError, urlErr.code == .cannotConnectToHost {

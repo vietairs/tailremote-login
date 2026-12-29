@@ -35,7 +35,8 @@ enum UpdateProof {
     /// How long the new version must run without a break, and how long it may need for that.
     static let span: TimeInterval = 15, limit: TimeInterval = 90
 
-    /// `TailRemote --prove-update <version> <ways> <app>` ends with 0 if that version runs.
+    /// `TailRemote --prove-update <version> <ways> <app>` ends with 0 if that version runs,
+    /// or ran well until a person quit it.
     /// If not, it ends the program of the app. With the app alone there is nothing to prove.
     static func run(_ arguments: [String], proof: (String, WaysIn, URL) -> Bool) -> Int32 {
         guard let app = arguments.last.map({ URL(fileURLWithPath: $0) }) else { return 2 }
@@ -47,18 +48,29 @@ enum UpdateProof {
         return 1
     }
 
-    /// `status` is the present answer of the host, or nil if there is none.
+    /// `status` is the present answer of the host, or nil if there is none. `quit` says if it has ended
+    /// because a person quit it. `run` names the program that answered last. `crashed` says if one has ended
+    /// without a person and was started again.
     static func holds(
-        version: String, ways: WaysIn, status: () -> NSDictionary?,
+        version: String, ways: WaysIn, status: () -> NSDictionary?, quit: () -> Bool = { false },
+        run: () -> String? = { nil }, crashed: () -> Bool = { false },
         clock: () -> TimeInterval = awakeTime, pause: () -> Void = { Thread.sleep(forTimeInterval: 1) }
     ) -> Bool {
         let start = clock()
-        var since: TimeInterval?
+        var since: TimeInterval?, lastGood: TimeInterval?, last: String?, hadBadAnswer = false
         while true {
             let answer = status(), time = clock()
             // Without the login, everybody who can reach the new version may use it. So it must end at once.
-            guard time - start <= limit, !lostLogin(version, ways, answer) else { return false }
+            guard !lostLogin(version, ways, answer), !crashed() else { return false }
             let good = runs(version, ways, answer)
+            // Before the first good answer, the program is still starting.
+            if good { lastGood = time } else if answer != nil, lastGood != nil { hadBadAnswer = true }
+            // A person may quit only a version that ran well all the time until then. All others count as broken.
+            if !good, !hadBadAnswer, let lastGood, time - lastGood <= span, quit() { return true }
+            guard time - start <= limit else { return false }
+            // The seconds of a program that has ended do not count for the next one.
+            let now = run()
+            if now != last { (since, last) = (nil, now) }
             since = good ? since ?? time : nil
             if let since, time - since >= span { return true }
             pause()

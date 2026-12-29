@@ -16,11 +16,16 @@ enum TailRemoteApp {
             TailRemoteCLI.activateExistingIfRunning()
         }
         PlatformStatusCache.shared.invalidate()
-        let app = NSApplication.shared
+        let (app, delegate) = makeApplication()
+        withExtendedLifetime(delegate) { app.run() }
+    }
+
+    static func makeApplication() -> (NSApplication, AppDelegate) {
+        let app = TailRemoteApplication.shared
         let delegate = AppDelegate()
         app.delegate = delegate
         app.setActivationPolicy(.accessory)
-        withExtendedLifetime(delegate) { app.run() }
+        return (app, delegate)
     }
 }
 
@@ -280,6 +285,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         } else if loginOn {
             defaults.removeObject(forKey: Self.addressUpKey)
         }
+        // The last step: a program that hangs or crashes before this has not been quit.
+        if (NSApp as? TailRemoteApplication)?.isQuitByPerson == true { UpdateQuit.write([getpid()], to: UpdateQuit.noteURL) }
     }
 
     /// Set while Tailscale may hold an address that this app has put up.

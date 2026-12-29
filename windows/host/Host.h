@@ -18,6 +18,7 @@ struct HostTestOptions {
     std::function<bool(uint16_t)> syncFirewall;
     std::function<void(host_detail::HostState&)> ready; // before the first answer
 };
+// Works until `quitting`. False after an error; without a text in `errOut`, the listener broke later.
 bool serve(bool test, std::atomic_bool& quitting, void* fixtureWindow = nullptr, const char* testOutput = nullptr,
            const HostTestOptions* options = nullptr, std::string* errOut = nullptr);
 }
