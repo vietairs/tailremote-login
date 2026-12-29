@@ -1,0 +1,10 @@
+# Results of a build
+.build/
+.swiftpm/
+dist/
+tailrtc/.deps/
+__pycache__/
+.DS_Store
+# Replies recorded from real devices name the computer and the tailnet.
+tests/vectors/device-replies.json
+tests/vectors/device_replies.h

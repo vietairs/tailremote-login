@@ -1,0 +1,16 @@
+Copyright (C) 2026 Viet D Nguyen. All rights reserved.
+
+This folder is not part of TailRemote and is not under the licence in the
+LICENSE file at the top of this repository. Nobody may copy, change or publish
+it without written permission from the copyright owner, with this exception.
+
+Exception for the shared test files
+
+The files in contract/vectors/, the file contract/make-vectors.py and the files
+in contract/generators/, which make the test files, are also available under
+the GNU Affero General Public License, version 3 only
+(SPDX: AGPL-3.0-only). Its text is in the LICENSE file at the top of this
+repository. With this exception, the tests of the TailRemote computers
+(macos/, windows/, linux/) and of the viewer (web/) may use these files.
+
+The exception covers nothing else in this folder.

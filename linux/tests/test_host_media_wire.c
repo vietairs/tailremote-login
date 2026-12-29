@@ -1,0 +1,597 @@
+#include "host/tr_host_internal.h"
+#include "transfer_pacer.h"
+#include "contract_vectors.h"
+
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define CHECK(cond)                                                             \
+    do {                                                                        \
+        if (!(cond)) {                                                          \
+            fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #cond);     \
+            return 1;                                                           \
+        }                                                                       \
+    } while (0)
+
+static tr_clipboard_event_cb g_clipboard_cb;
+
+void tr_transfer_monitor_clipboard(tr_transfer_t *t, tr_clipboard_event_cb cb, void *ctx) {
+    (void)t; (void)ctx;
+    g_clipboard_cb = cb;
+}
+
+struct tr_capture {
+    tr_frame_cb on_frame;
+    void *userdata;
+    tr_frame_t cached;
+    bool pending;
+};
+
+static struct {
+    int binary_calls;
+    uint8_t binary_buf[64];
+    size_t binary_len;
+
+    int text_dc_calls;
+    char text_dc_buf[128];
+    size_t text_dc_len;
+
+    int mouse_move_calls;
+    double mouse_x;
+    double mouse_y;
+
+    int mouse_button_calls;
+    uint32_t mouse_button;
+    bool mouse_down;
+
+    int mouse_wheel_calls;
+    double wheel_dx;
+    double wheel_dy;
+
+    int key_calls;
+    char key_code[256];
+    bool key_down;
+    uint8_t key_mods;
+
+    int text_calls;
+    char text_buf[1024];
+    size_t text_len;
+
+    int magnify_calls;
+    tr_magnify_phase_t magnify_phase;
+    bool magnify_has_pos;
+    double magnify_x;
+    double magnify_y;
+    double magnify_amount;
+
+    int settle_calls;
+    tr_capture_t capture;
+    tailrtc_config_t rtc;
+    int encode_calls;
+    const uint8_t *pixels;
+    bool idr;
+} g_rec;
+
+static void reset_rec(void) {
+    memset(&g_rec, 0, sizeof(g_rec));
+}
+
+/* Clipboard messages for each made-up connection, and one connection that takes none. */
+static int g_clipboard_sent[4];
+static tailrtc_t *g_broken_rtc;
+
+int tailrtc_send_datachannel_binary(tailrtc_t *rtc, const uint8_t *data, size_t len) {
+    if (len > 0 && data[0] == 0x12u) {
+        if (rtc == g_broken_rtc) return -1;
+        ++*(int *)rtc;
+        return 0;
+    }
+    g_rec.binary_calls++;
+    g_rec.binary_len = len < sizeof(g_rec.binary_buf) ? len : sizeof(g_rec.binary_buf);
+    if (data && g_rec.binary_len > 0) memcpy(g_rec.binary_buf, data, g_rec.binary_len);
+    return 0;
+}
+
+int tailrtc_send_datachannel(tailrtc_t *rtc, const char *utf8, size_t len) {
+    (void)rtc;
+    g_rec.text_dc_calls++;
+    g_rec.text_dc_len = len < sizeof(g_rec.text_dc_buf) - 1u ? len : sizeof(g_rec.text_dc_buf) - 1u;
+    if (utf8 && g_rec.text_dc_len > 0) memcpy(g_rec.text_dc_buf, utf8, g_rec.text_dc_len);
+    g_rec.text_dc_buf[g_rec.text_dc_len] = '\0';
+    return 0;
+}
+
+void tailrtc_set_media_clock(tailrtc_t *rtc, uint64_t host_time_ns) { (void)rtc; (void)host_time_ns; }
+tailrtc_t *tailrtc_create(const tailrtc_config_t *config) {
+    g_rec.rtc = *config;
+    return (tailrtc_t *)&g_rec.rtc;
+}
+void tailrtc_destroy(tailrtc_t *rtc) { (void)rtc; }
+int tailrtc_send_video_frame_ex(tailrtc_t *rtc, const tailrtc_video_frame_t *frame) { (void)rtc; (void)frame; return 0; }
+int tailrtc_send_audio_packet(tailrtc_t *rtc, const uint8_t *opus_data, size_t len, uint32_t rtp_ts_48khz) { (void)rtc; (void)opus_data; (void)len; (void)rtp_ts_48khz; return 0; }
+
+void tr_input_mouse_move(tr_input_t *in, double norm_x, double norm_y) {
+    (void)in;
+    g_rec.mouse_move_calls++;
+    g_rec.mouse_x = norm_x;
+    g_rec.mouse_y = norm_y;
+}
+
+void tr_input_mouse_button(tr_input_t *in, uint32_t button_index, bool down) {
+    (void)in;
+    g_rec.mouse_button_calls++;
+    g_rec.mouse_button = button_index;
+    g_rec.mouse_down = down;
+}
+
+void tr_input_mouse_wheel(tr_input_t *in, double dx, double dy) {
+    (void)in;
+    g_rec.mouse_wheel_calls++;
+    g_rec.wheel_dx = dx;
+    g_rec.wheel_dy = dy;
+}
+
+void tr_input_magnify(tr_input_t *in, tr_magnify_phase_t phase,
+                      bool has_pos, double norm_x, double norm_y, double amount) {
+    (void)in;
+    g_rec.magnify_calls++;
+    g_rec.magnify_phase = phase;
+    g_rec.magnify_has_pos = has_pos;
+    g_rec.magnify_x = norm_x;
+    g_rec.magnify_y = norm_y;
+    g_rec.magnify_amount = amount;
+}
+
+void tr_input_key(tr_input_t *in, const char *dom_code, bool down, uint8_t mods) {
+    (void)in;
+    g_rec.key_calls++;
+    snprintf(g_rec.key_code, sizeof(g_rec.key_code), "%s", dom_code ? dom_code : "");
+    g_rec.key_down = down;
+    g_rec.key_mods = mods;
+}
+
+void tr_input_text(tr_input_t *in, const char *utf8_text) {
+    (void)in;
+    g_rec.text_calls++;
+    size_t n = utf8_text ? strlen(utf8_text) : 0u;
+    g_rec.text_len = n;
+    if (n >= sizeof(g_rec.text_buf)) n = sizeof(g_rec.text_buf) - 1u;
+    if (utf8_text && n > 0) memcpy(g_rec.text_buf, utf8_text, n);
+    g_rec.text_buf[n] = '\0';
+}
+
+void tr_input_release_all(tr_input_t *in) { (void)in; }
+void tr_input_set_portal_session(tr_input_t *in, struct tr_portal_session *portal) { (void)in; (void)portal; }
+void tr_input_destroy(tr_input_t *in) { (void)in; }
+
+tr_capture_t *tr_capture_create(const char *display_id, int fps, tr_frame_cb cb, void *userdata) {
+    (void)display_id;
+    (void)fps;
+    g_rec.capture.on_frame = cb;
+    g_rec.capture.userdata = userdata;
+    return &g_rec.capture;
+}
+int tr_capture_list_displays_cached(tr_display_t *out, int max_out) { (void)out; (void)max_out; return 0; }
+void tr_capture_set_hdr(tr_capture_t *cap, bool hdr) { (void)cap; (void)hdr; }
+void tr_capture_set_show_cursor(tr_capture_t *cap, bool show_cursor) { (void)cap; (void)show_cursor; }
+void tr_capture_stop(tr_capture_t *cap) { (void)cap; }
+void tr_capture_destroy(tr_capture_t *cap) { (void)cap; }
+void tr_capture_disable_dmabuf(tr_capture_t *cap) { (void)cap; }
+int tr_capture_get_drm_render_idx(const tr_capture_t *cap) { (void)cap; return 0; }
+void tr_capture_request_settle(tr_capture_t *cap) {
+    g_rec.settle_calls++;
+    cap->pending = true;
+}
+
+static void dispatch_settle(tr_capture_t *cap) {
+    if (!cap->pending) return;
+    cap->pending = false;
+    cap->cached.pts_us++;
+    cap->on_frame(&cap->cached, cap->userdata);
+}
+
+tr_encoder_t *tr_encoder_create(const tr_encoder_cfg_t *cfg, tr_packet_cb cb, void *userdata) {
+    (void)cfg;
+    (void)cb;
+    (void)userdata;
+    return (tr_encoder_t *)&g_rec.encode_calls;
+}
+void tr_encoder_destroy(tr_encoder_t *enc) { (void)enc; }
+int tr_encoder_encode(tr_encoder_t *enc, const tr_frame_t *frame, bool force_idr) {
+    (void)enc;
+    g_rec.encode_calls++;
+    g_rec.pixels = frame->shm_data;
+    g_rec.idr = force_idr;
+    return 0;
+}
+int tr_encoder_set_bitrate(tr_encoder_t *enc, uint32_t bitrate_bps) { (void)enc; (void)bitrate_bps; return 0; }
+const char *tr_encoder_backend_name(const tr_encoder_t *enc) { (void)enc; return "sw_h264"; }
+tr_codec_t tr_encoder_codec(const tr_encoder_t *enc) { (void)enc; return TR_CODEC_H264; }
+
+tr_audio_t *tr_audio_create(tr_audio_pkt_cb cb, void *userdata) { (void)cb; (void)userdata; return NULL; }
+int tr_audio_start(tr_audio_t *audio) { (void)audio; return 0; }
+void tr_audio_stop(tr_audio_t *audio) { (void)audio; }
+void tr_audio_destroy(tr_audio_t *audio) { (void)audio; }
+
+uint64_t tr_host_now_ms(void) { return 0; }
+void tr_host_refresh_idle_inhibit_locked(tr_host_t *host) { (void)host; }
+void tr_host_sync_sleep_inhibit(tr_host_t *host) { (void)host; }
+void tr_login_desktop_closed(tr_login_store_t *s, uint64_t sign_in) { (void)s; (void)sign_in; }
+
+void tailhttp_pacer_session_started(void) {}
+void tailhttp_pacer_session_ended(void) {}
+void tailhttp_pacer_note_congestion(void) {}
+
+static void write_le16(uint8_t *p, uint16_t v) {
+    p[0] = (uint8_t)(v & 0xffu);
+    p[1] = (uint8_t)((v >> 8) & 0xffu);
+}
+
+static void write_le_f32(uint8_t *p, float v) {
+    uint32_t u = 0;
+    memcpy(&u, &v, sizeof(u));
+    p[0] = (uint8_t)(u & 0xffu);
+    p[1] = (uint8_t)((u >> 8) & 0xffu);
+    p[2] = (uint8_t)((u >> 16) & 0xffu);
+    p[3] = (uint8_t)((u >> 24) & 0xffu);
+}
+
+static bool near(double value, double expected) {
+    return fabs(value - expected) < 1e-9;
+}
+
+/* The shared input messages of contract/vectors: this host must read the same meaning from the same bytes.
+ * It does not use `repeat`, `pixels`, or the modifiers of anything but keys, so those are not compared. */
+static bool contract_message_agrees(const contract_message_t *m) {
+    tr_session_t s;
+    int dummy_input = 1;
+    memset(&s, 0, sizeof(s));
+    s.input = (tr_input_t *)&dummy_input;
+    reset_rec();
+    tr_host_media_on_datachannel_message(&s, m->bytes, m->length);
+
+    const bool at_place = g_rec.mouse_move_calls == 1 &&
+                          near(g_rec.mouse_x, m->x / 65535.0) && near(g_rec.mouse_y, m->y / 65535.0);
+    const int moves = g_rec.mouse_move_calls;
+    const int others = g_rec.mouse_button_calls + g_rec.mouse_wheel_calls + g_rec.key_calls +
+                       g_rec.text_calls + g_rec.magnify_calls;
+    switch (m->kind) {
+    case CONTRACT_MOVE:
+        return at_place && others == 0;
+    case CONTRACT_BUTTON:
+        return at_place && others == 1 && g_rec.mouse_button_calls == 1 &&
+               g_rec.mouse_button == m->button && g_rec.mouse_down == (m->down != 0);
+    case CONTRACT_WHEEL:
+        return (m->has_position ? at_place : moves == 0) && others == 1 && g_rec.mouse_wheel_calls == 1 &&
+               g_rec.wheel_dx == (double)m->dx && g_rec.wheel_dy == (double)m->dy;
+    case CONTRACT_KEY:
+        return moves == 0 && others == 1 && g_rec.key_calls == 1 && strcmp(g_rec.key_code, m->utf8) == 0 &&
+               g_rec.key_down == (m->down != 0) && g_rec.key_mods == m->modifiers;
+    case CONTRACT_TEXT: {
+        /* The recorder keeps the first part of a long text, and its whole length. */
+        const size_t kept = strlen(g_rec.text_buf);
+        return moves == 0 && others == 1 && g_rec.text_calls == 1 && g_rec.text_len == m->utf8_length &&
+               kept > 0 && memcmp(g_rec.text_buf, m->utf8, kept) == 0;
+    }
+    case CONTRACT_MAGNIFY: {
+        const tr_magnify_phase_t phases[] = { TR_MAGNIFY_BEGIN, TR_MAGNIFY_CHANGE, TR_MAGNIFY_END };
+        return moves == 0 && others == 1 && g_rec.magnify_calls == 1 && g_rec.magnify_phase == phases[m->phase] &&
+               g_rec.magnify_has_pos == (m->has_position != 0) &&
+               (!m->has_position ||
+                (near(g_rec.magnify_x, m->x / 65535.0) && near(g_rec.magnify_y, m->y / 65535.0))) &&
+               g_rec.magnify_amount == (double)m->amount;
+    }
+    }
+    return false;
+}
+
+/* The same messages in the order in which they arrive: an old move must not take effect. */
+static bool contract_arrival_agrees(const contract_arrival_t *a) {
+    tr_session_t s;
+    int dummy_input = 1;
+    bool agrees = true;
+    memset(&s, 0, sizeof(s));
+    s.input = (tr_input_t *)&dummy_input;
+    for (size_t i = 0; i < a->count; i++) {
+        const contract_message_t *m = &a->messages[i];
+        reset_rec();
+        tr_host_media_on_datachannel_message(&s, m->bytes, m->length);
+        const bool moved = g_rec.mouse_move_calls == 1 &&
+                           near(g_rec.mouse_x, m->x / 65535.0) && near(g_rec.mouse_y, m->y / 65535.0);
+        if (moved != (m->takes_effect != 0) || (!moved && g_rec.mouse_move_calls != 0)) agrees = false;
+    }
+    return agrees;
+}
+
+static int check_contract_vectors(void) {
+    int failed = 0;
+    for (size_t i = 0; i < CONTRACT_COUNT(contract_input); i++) {
+        if (contract_message_agrees(&contract_input[i])) continue;
+        fprintf(stderr, "FAIL contract input: %s\n", contract_input[i].name);
+        failed++;
+    }
+    for (size_t i = 0; i < CONTRACT_COUNT(contract_arrivals); i++) {
+        const contract_arrival_t *a = &contract_arrivals[i];
+        const bool differs = (a->differs_on & CONTRACT_ON_LINUX) != 0;
+        if (contract_arrival_agrees(a) != differs) {
+            if (differs) printf("known difference: %s\n", a->name);
+            continue;
+        }
+        fprintf(stderr, "FAIL contract arrival: %s%s\n", a->name,
+                differs ? " (this host now agrees: remove differsOn)" : "");
+        failed++;
+    }
+    return failed;
+}
+
+static int check_clipboard_sessions(void) {
+    static tr_host_t host;
+    static tr_session_t s[4];
+    static const uint8_t text[] = {0x12u, 0u, 1u, 0u, 0u, 0u, 'x'};
+    pthread_mutex_init(&host.mu, NULL);
+    for (int i = 0; i < 4; ++i) {
+        s[i].host = &host;
+        s[i].rtc = (tailrtc_t *)&g_clipboard_sent[i];
+        pthread_mutex_init(&s[i].media_mu, NULL);
+        atomic_store(&s[i].connected, true);
+    }
+#define SENT(a, b, c, d)                                                        \
+    CHECK(g_clipboard_sent[0] == (a) && g_clipboard_sent[1] == (b) &&           \
+          g_clipboard_sent[2] == (c) && g_clipboard_sent[3] == (d))
+
+    /* What was copied before the session is not sent, a later change is, once. */
+    host.sessions[0] = &s[0];
+    tr_host_media_on_datachannel_open(&s[0], "input");
+    CHECK(g_clipboard_cb(&host, NULL, 0, 0));
+    CHECK(g_clipboard_cb(&host, text, sizeof(text), 7));
+    SENT(0, 0, 0, 0);
+    CHECK(g_clipboard_cb(&host, text, sizeof(text), 8));
+    CHECK(g_clipboard_cb(&host, text, sizeof(text), 8));
+    SENT(1, 0, 0, 0);
+
+    /* The second session does not get that change, but both get one that comes as it opens. */
+    host.sessions[1] = &s[1];
+    tr_host_media_on_datachannel_open(&s[1], "input");
+    CHECK(g_clipboard_cb(&host, text, sizeof(text), 8));
+    SENT(1, 0, 0, 0);
+    host.sessions[2] = &s[2];
+    tr_host_media_on_datachannel_open(&s[2], "input");
+    CHECK(g_clipboard_cb(&host, text, sizeof(text), 9));
+    CHECK(g_clipboard_cb(&host, text, sizeof(text), 9));
+    SENT(2, 1, 1, 0);
+
+    /* A new channel of the same session gets what the broken one missed, and nothing twice. */
+    g_broken_rtc = s[1].rtc;
+    CHECK(g_clipboard_cb(&host, text, sizeof(text), 10));
+    SENT(3, 1, 2, 0);
+    g_broken_rtc = NULL;
+    tr_host_media_on_datachannel_open(&s[0], "input");
+    tr_host_media_on_datachannel_open(&s[1], "input");
+    CHECK(g_clipboard_cb(&host, text, sizeof(text), 10));
+    SENT(3, 2, 2, 0);
+
+    /* Nobody watched for a while, so the next session starts anew, also with a secret on the clipboard. */
+    for (int i = 0; i < 3; ++i) atomic_store(&s[i].connected, false);
+    CHECK(!g_clipboard_cb(&host, NULL, 0, 0));
+    host.sessions[3] = &s[3];
+    tr_host_media_on_datachannel_open(&s[3], "input");
+    CHECK(g_clipboard_cb(&host, NULL, 0, 11));
+    CHECK(g_clipboard_cb(&host, text, sizeof(text), 12));
+    SENT(3, 2, 2, 1);
+#undef SENT
+
+    for (int i = 0; i < 4; ++i) pthread_mutex_destroy(&s[i].media_mu);
+    pthread_mutex_destroy(&host.mu);
+    return 0;
+}
+
+/* On a desktop where the host must not watch the clipboard, it only ever asks if a session is there. */
+static int check_clipboard_not_watched(void) {
+    static tr_host_t host;
+    static tr_session_t s[2];
+    static const uint8_t text[] = {0x12u, 0u, 1u, 0u, 0u, 0u, 'x'};
+    memset(g_clipboard_sent, 0, sizeof(g_clipboard_sent));
+    pthread_mutex_init(&host.mu, NULL);
+    for (int i = 0; i < 2; ++i) {
+        s[i].host = &host;
+        s[i].rtc = (tailrtc_t *)&g_clipboard_sent[i];
+        pthread_mutex_init(&s[i].media_mu, NULL);
+        atomic_store(&s[i].connected, true);
+        host.sessions[i] = &s[i];
+        tr_host_media_on_datachannel_open(&s[i], "input");
+        CHECK(g_clipboard_cb(&host, NULL, 0, 0));
+        CHECK(host.clipboard_revision == 0 && s[i].clipboard_revision == 0);
+    }
+    /* If it may watch later, the first look is no news for a session that was there all the time. */
+    CHECK(g_clipboard_cb(&host, text, sizeof(text), 2));
+    CHECK(g_clipboard_sent[0] == 0 && g_clipboard_sent[1] == 0);
+    CHECK(g_clipboard_cb(&host, text, sizeof(text), 3));
+    CHECK(g_clipboard_cb(&host, text, sizeof(text), 3));
+    CHECK(g_clipboard_sent[0] == 1 && g_clipboard_sent[1] == 1);
+    for (int i = 0; i < 2; ++i) pthread_mutex_destroy(&s[i].media_mu);
+    pthread_mutex_destroy(&host.mu);
+    return 0;
+}
+
+int main(void) {
+    CHECK(check_clipboard_sessions() == 0);
+    CHECK(check_clipboard_not_watched() == 0);
+    tr_host_t host = {0};
+    pthread_mutex_init(&host.mu, NULL);
+    tr_session_t s;
+    memset(&s, 0, sizeof(s));
+    s.host = &host;
+    pthread_mutex_init(&s.media_mu, NULL);
+    tr_stylus_uinput_init(&s.stylus);
+    int dummy_rtc = 1;
+    int dummy_input = 1;
+    s.rtc = (tailrtc_t *)&dummy_rtc;
+    s.input = (tr_input_t *)&dummy_input;
+    s.cap = &g_rec.capture;
+
+    reset_rec();
+    tr_host_media_on_datachannel_open(&s, "input");
+    CHECK(g_rec.binary_calls == 1);
+    CHECK(g_rec.binary_len == 2);
+    CHECK(g_rec.binary_buf[0] == 0x10u);
+    CHECK(g_rec.binary_buf[1] == 0x00u);
+    CHECK(g_rec.text_dc_calls == 0);
+
+    reset_rec();
+    const char *names[] = {"default", "none", "text", "pointer", "ew-resize", "ns-resize",
+        "nwse-resize", "nesw-resize", "move", "wait", "progress", "crosshair", "not-allowed", "grab", "grabbing"};
+    for (uint8_t shape = 0; shape < 15; ++shape) {
+        tr_host_media_cursor_shape(&s, shape);
+        CHECK(g_rec.binary_calls == shape + 1);
+        CHECK(g_rec.binary_buf[0] == 0x11 && g_rec.binary_buf[1] == strlen(names[shape]));
+        CHECK(g_rec.binary_len == strlen(names[shape]) + 2);
+        CHECK(memcmp(g_rec.binary_buf + 2, names[shape], strlen(names[shape])) == 0);
+        tr_host_media_cursor_shape(&s, shape);
+        CHECK(g_rec.binary_calls == shape + 1);
+        CHECK(g_rec.text_dc_calls == 0);
+    }
+    reset_rec();
+    atomic_store(&s.codec_mismatch, true);
+    tr_host_media_on_datachannel_open(&s, "input");
+    CHECK(g_rec.binary_calls == 1);
+    CHECK(g_rec.binary_buf[0] == 0x10u && g_rec.binary_buf[1] == 0x00u);
+    CHECK(g_rec.text_dc_calls == 1);
+    CHECK(strcmp(g_rec.text_dc_buf, "display-configuration-changed") == 0);
+
+    reset_rec();
+    const char *utf8 = "hello \xE4\xB8\x96\xE7\x95\x8C";
+    uint16_t ulen = (uint16_t)strlen(utf8);
+    uint8_t text_frame[64];
+    text_frame[0] = 0x07u;
+    write_le16(text_frame + 1, ulen);
+    memcpy(text_frame + 3, utf8, ulen);
+    tr_host_media_on_datachannel_message(&s, text_frame, 3u + ulen);
+    CHECK(g_rec.text_calls == 1);
+    CHECK(strcmp(g_rec.text_buf, utf8) == 0);
+
+    reset_rec();
+    uint8_t big_frame[3 + 600];
+    big_frame[0] = 0x07u;
+    write_le16(big_frame + 1, 600u);
+    memset(big_frame + 3, 'A', 600u);
+    tr_host_media_on_datachannel_message(&s, big_frame, sizeof(big_frame));
+    CHECK(g_rec.text_calls == 1);
+    CHECK(g_rec.text_len == 600u);
+    CHECK(g_rec.text_buf[0] == 'A' && g_rec.text_buf[599] == 'A' && g_rec.text_buf[600] == '\0');
+
+    reset_rec();
+    uint8_t nul_text[6] = { 0x07u, 3u, 0u, 'A', 0x00u, 'B' };
+    tr_host_media_on_datachannel_message(&s, nul_text, sizeof(nul_text));
+    CHECK(g_rec.text_calls == 1);
+    CHECK(strcmp(g_rec.text_buf, "AB") == 0);
+
+    reset_rec();
+    uint8_t trunc_text[5] = { 0x07u, 10u, 0u, 'a', 'b' };
+    tr_host_media_on_datachannel_message(&s, trunc_text, sizeof(trunc_text));
+    CHECK(g_rec.text_calls == 0);
+
+    reset_rec();
+    uint8_t mag[11];
+    mag[0] = 0x08u;
+    mag[1] = 1u;
+    mag[2] = 0x01u;
+    write_le16(mag + 3, 32768u);
+    write_le16(mag + 5, 65535u);
+    write_le_f32(mag + 7, 0.25f);
+    tr_host_media_on_datachannel_message(&s, mag, sizeof(mag));
+    CHECK(g_rec.magnify_calls == 1);
+    CHECK(g_rec.magnify_phase == TR_MAGNIFY_CHANGE);
+    CHECK(g_rec.magnify_has_pos == true);
+    CHECK(fabs(g_rec.magnify_x - (32768.0 / 65535.0)) < 1e-6);
+    CHECK(fabs(g_rec.magnify_y - 1.0) < 1e-6);
+    CHECK(fabs(g_rec.magnify_amount - 0.25) < 1e-6);
+
+    reset_rec();
+    mag[1] = 2u;
+    mag[2] = 0x00u;
+    write_le_f32(mag + 7, NAN);
+    tr_host_media_on_datachannel_message(&s, mag, sizeof(mag));
+    CHECK(g_rec.magnify_calls == 1);
+    CHECK(g_rec.magnify_phase == TR_MAGNIFY_END);
+    CHECK(g_rec.magnify_has_pos == false);
+    CHECK(g_rec.magnify_amount == 0.0);
+
+    reset_rec();
+    mag[1] = 3u;
+    tr_host_media_on_datachannel_message(&s, mag, sizeof(mag));
+    CHECK(g_rec.magnify_calls == 0);
+
+    reset_rec();
+    const char *legacy_json[] = {
+        "{\"type\":\"pointer\",\"action\":\"down\",\"x\":0.5,\"y\":0.5,\"button\":0}",
+        "{\"type\":\"key\",\"action\":\"down\",\"code\":\"KeyA\",\"modifiers\":0}",
+        "{\"type\":\"text\",\"text\":\"legacy\"}",
+        "{\"type\":\"magnify\",\"phase\":\"begin\",\"amount\":0.1}",
+    };
+    for (size_t i = 0; i < sizeof(legacy_json) / sizeof(legacy_json[0]); ++i) {
+        tr_host_media_on_datachannel_message(
+            &s, (const uint8_t *)legacy_json[i], strlen(legacy_json[i]));
+    }
+    CHECK(g_rec.mouse_move_calls == 0);
+    CHECK(g_rec.mouse_button_calls == 0);
+    CHECK(g_rec.key_calls == 0);
+    CHECK(g_rec.text_calls == 0);
+    CHECK(g_rec.magnify_calls == 0);
+
+    reset_rec();
+    atomic_store(&s.force_idr, false);
+    tr_host_media_on_datachannel_message(&s, (const uint8_t *)"request-keyframe", 16);
+    CHECK(atomic_load(&s.force_idr) == true);
+    CHECK(g_rec.settle_calls == 1);
+
+    /* A desktop that is being closed takes no more input, also while its threads still end. */
+    static const struct { uint8_t bytes[20]; size_t length; } inputs[] = {
+        { { 0x01u, 0u, 1u, 0u, 1u, 0u }, 10 }, { { 0x02u }, 11 }, { { 0x03u }, 11 }, { { 0x04u }, 15 },
+        { { 0x05u, 0u, 0u, 1u, 'A' }, 5 }, { { 0x06u, 0u, 0u, 1u, 'A' }, 5 }, { { 0x07u, 1u, 0u, 'A' }, 4 },
+        { { 0x08u }, 11 }, { { 0x09u, 1u }, 20 },
+    };
+    s.stylus.disable_uinput = true; /* The pen then acts through the mouse. */
+    for (int closing = 0; closing < 2; ++closing) {
+        atomic_store(&s.tearing_down, closing != 0);
+        for (size_t i = 0; i < CONTRACT_COUNT(inputs); ++i) {
+            reset_rec();
+            tr_host_media_on_datachannel_message(&s, inputs[i].bytes, inputs[i].length);
+            const int acted = g_rec.mouse_move_calls + g_rec.mouse_button_calls + g_rec.mouse_wheel_calls +
+                              g_rec.key_calls + g_rec.text_calls + g_rec.magnify_calls;
+            CHECK((acted > 0) == (closing == 0));
+        }
+    }
+
+    atomic_store(&s.tearing_down, false);
+
+    reset_rec();
+    s.rtc = tr_host_create_rtc(&s);
+    s.cap = tr_host_create_capture(&s);
+    s.codec = TR_CODEC_H264;
+    atomic_store(&s.connected, true);
+    atomic_store(&s.codec_mismatch, false);
+    CHECK(g_rec.rtc.on_request_keyframe && s.cap && s.cap->on_frame);
+    static const uint8_t pixels[64 * 64 * 4] = {42};
+    s.cap->cached = (tr_frame_t){
+        .source_cap = s.cap, .width = 64, .height = 64, .stride = 256,
+        .drm_format = TR_DRM_FORMAT_XRGB8888, .shm_data = pixels, .shm_size = sizeof(pixels),
+    };
+    s.cap->on_frame(&s.cap->cached, s.cap->userdata);
+    CHECK(g_rec.encode_calls == 1 && g_rec.idr);
+
+    g_rec.rtc.on_request_keyframe(g_rec.rtc.user_data);
+    CHECK(g_rec.settle_calls == 1);
+    dispatch_settle(s.cap);
+    CHECK(g_rec.encode_calls == 2 && g_rec.pixels == pixels && g_rec.idr);
+    s.cap->on_frame(&s.cap->cached, s.cap->userdata);
+    CHECK(g_rec.encode_calls == 3 && !g_rec.idr);
+
+    tr_stylus_uinput_destroy(&s.stylus, NULL);
+    pthread_mutex_destroy(&s.media_mu);
+    CHECK(check_contract_vectors() == 0);
+    pthread_mutex_destroy(&host.mu);
+    puts("test_host_media_wire: all checks passed");
+    return 0;
+}

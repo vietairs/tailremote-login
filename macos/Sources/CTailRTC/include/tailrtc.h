@@ -1,0 +1,5 @@
+#include "../../../../tailrtc/include/tailrtc.h"
+#include "../../../../shared/transfer_pacer.h"
+#include "../../../../shared/login_core.h"
+#include "../../../../shared/login_crypto.h"
+#include "../../../../shared/update_core.h"

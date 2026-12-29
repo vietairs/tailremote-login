@@ -1,0 +1,28 @@
+#include "Host.h"
+#include "SettingsStore.h"
+#include <windows.h>
+#include <roapi.h>
+#include <iostream>
+#include <thread>
+int wmain(int argc, wchar_t** argv) {
+    if (argc < 3 || argc > 5) return 2;
+    SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+    RoInitialize(RO_INIT_MULTITHREADED);
+    std::atomic_bool quitting = false;
+    tv::HostTestOptions options;
+    options.webDirOverride = argv[1];
+    options.transferDirectory = argv[2];
+    // Not the settings of this computer. The status of the host saves its number there.
+    tv::settings::setSettingsFolder(options.transferDirectory + L"-settings");
+    if (argc >= 4) options.localKeyPath = argv[3];
+    if (argc == 5) options.loginDirectory = argv[4];
+    options.listening = [](int port) { std::cout << port << std::endl; };
+    std::thread input([&] { std::string line; std::getline(std::cin, line); quitting = true; });
+    std::string err;
+    if (!tv::serve(true, quitting, nullptr, nullptr, &options, &err)) {
+        std::cerr << err << std::endl;
+        std::exit(1);
+    }
+    input.join();
+    RoUninitialize();
+}

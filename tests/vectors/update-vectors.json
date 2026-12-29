@@ -1,0 +1,1059 @@
+{
+ "note": "Made by make-update-vectors.py. Do not edit. All lists were signed with keys that nobody has any more.",
+ "keys": [
+  "3059301306072a8648ce3d020106082a8648ce3d03010703420004d66ae6b1d2b8e3fffba0b5b747ce8dc9ce6577810b63cf2e34abe9e13bfc10309eaa29b888ebf72706681f3fd03afe9c580c8aa26c769ec070a485af21126717",
+  "3059301306072a8648ce3d020106082a8648ce3d030107034200044a43f87bfcf4c5b32345a158d0be5c824acc15113b9699eba2c4854fb6a1a3520bad9285622c74dc76e28224782419d0cde792be345537032d064bb5e7c37bb6"
+ ],
+ "versions": [
+  {
+   "offered": "2.5.1-login.1",
+   "installed": "2.5.0-login.3",
+   "newer": true
+  },
+  {
+   "offered": "2.5.1-login.2",
+   "installed": "2.5.1-login.1",
+   "newer": true
+  },
+  {
+   "offered": "2.5.1-login.10",
+   "installed": "2.5.1-login.9",
+   "newer": true
+  },
+  {
+   "offered": "2.6.0-login.1",
+   "installed": "2.5.1-login.10",
+   "newer": true
+  },
+  {
+   "offered": "2.5.1",
+   "installed": "2.5.1-login.1",
+   "newer": true
+  },
+  {
+   "offered": "2.5.1-login.1",
+   "installed": "2.5.1-login",
+   "newer": true
+  },
+  {
+   "offered": "2.5.1-login.a",
+   "installed": "2.5.1-login.1",
+   "newer": true
+  },
+  {
+   "offered": "2.5.1-login",
+   "installed": "2.5.1-beta.9",
+   "newer": true
+  },
+  {
+   "offered": "2.10.0",
+   "installed": "2.9.9",
+   "newer": true
+  },
+  {
+   "offered": "2.5.1.1",
+   "installed": "2.5.1",
+   "newer": true
+  },
+  {
+   "offered": " v2.5.2\r\n",
+   "installed": "2.5.1",
+   "newer": true
+  },
+  {
+   "offered": "2.5.0-login.3",
+   "installed": "2.5.1-login.1",
+   "newer": false
+  },
+  {
+   "offered": "2.5.1-login.1",
+   "installed": "2.5.1-login.2",
+   "newer": false
+  },
+  {
+   "offered": "2.5.1-login.9",
+   "installed": "2.5.1-login.10",
+   "newer": false
+  },
+  {
+   "offered": "2.5.1-login.10",
+   "installed": "2.6.0-login.1",
+   "newer": false
+  },
+  {
+   "offered": "2.5.1-login.1",
+   "installed": "2.5.1",
+   "newer": false
+  },
+  {
+   "offered": "2.5.1-login",
+   "installed": "2.5.1-login.1",
+   "newer": false
+  },
+  {
+   "offered": "2.5.1-login.1",
+   "installed": "2.5.1-login.a",
+   "newer": false
+  },
+  {
+   "offered": "2.5.1-beta.9",
+   "installed": "2.5.1-login",
+   "newer": false
+  },
+  {
+   "offered": "2.9.9",
+   "installed": "2.10.0",
+   "newer": false
+  },
+  {
+   "offered": "2.5.1",
+   "installed": "2.5.1.1",
+   "newer": false
+  },
+  {
+   "offered": "2.5.1",
+   "installed": " v2.5.2\r\n",
+   "newer": false
+  },
+  {
+   "offered": "2.5.1-login.1",
+   "installed": "2.5.1-login.1",
+   "newer": false
+  },
+  {
+   "offered": "2.5.1-login.1",
+   "installed": "2.5.1-login.1",
+   "newer": false
+  },
+  {
+   "offered": "2.5.1",
+   "installed": "2.5.1",
+   "newer": false
+  },
+  {
+   "offered": "2.5.1",
+   "installed": "2.5.1",
+   "newer": false
+  },
+  {
+   "offered": "2.5",
+   "installed": "2.5.0",
+   "newer": false
+  },
+  {
+   "offered": "2.5.0",
+   "installed": "2.5",
+   "newer": false
+  },
+  {
+   "offered": "V2.5.1",
+   "installed": "2.5.1",
+   "newer": false
+  },
+  {
+   "offered": "2.5.1",
+   "installed": "V2.5.1",
+   "newer": false
+  },
+  {
+   "offered": "2.5.1-login.01",
+   "installed": "2.5.1-login.1",
+   "newer": false
+  },
+  {
+   "offered": "2.5.1-login.1",
+   "installed": "2.5.1-login.01",
+   "newer": false
+  },
+  {
+   "offered": "2.5.1+a",
+   "installed": "2.5.1+b",
+   "newer": false
+  },
+  {
+   "offered": "2.5.1+b",
+   "installed": "2.5.1+a",
+   "newer": false
+  },
+  {
+   "offered": "",
+   "installed": "1.0.0",
+   "newer": false
+  },
+  {
+   "offered": "9.0.0",
+   "installed": "",
+   "newer": false
+  },
+  {
+   "offered": " ",
+   "installed": "1.0.0",
+   "newer": false
+  },
+  {
+   "offered": "9.0.0",
+   "installed": " ",
+   "newer": false
+  },
+  {
+   "offered": "v",
+   "installed": "1.0.0",
+   "newer": false
+  },
+  {
+   "offered": "9.0.0",
+   "installed": "v",
+   "newer": false
+  },
+  {
+   "offered": "2",
+   "installed": "1.0.0",
+   "newer": false
+  },
+  {
+   "offered": "9.0.0",
+   "installed": "2",
+   "newer": false
+  },
+  {
+   "offered": "2.5.x",
+   "installed": "1.0.0",
+   "newer": false
+  },
+  {
+   "offered": "9.0.0",
+   "installed": "2.5.x",
+   "newer": false
+  },
+  {
+   "offered": "2..5",
+   "installed": "1.0.0",
+   "newer": false
+  },
+  {
+   "offered": "9.0.0",
+   "installed": "2..5",
+   "newer": false
+  },
+  {
+   "offered": "2.5.",
+   "installed": "1.0.0",
+   "newer": false
+  },
+  {
+   "offered": "9.0.0",
+   "installed": "2.5.",
+   "newer": false
+  },
+  {
+   "offered": ".2.5",
+   "installed": "1.0.0",
+   "newer": false
+  },
+  {
+   "offered": "9.0.0",
+   "installed": ".2.5",
+   "newer": false
+  },
+  {
+   "offered": "-2.5",
+   "installed": "1.0.0",
+   "newer": false
+  },
+  {
+   "offered": "9.0.0",
+   "installed": "-2.5",
+   "newer": false
+  },
+  {
+   "offered": "2.5.1-",
+   "installed": "1.0.0",
+   "newer": false
+  },
+  {
+   "offered": "9.0.0",
+   "installed": "2.5.1-",
+   "newer": false
+  },
+  {
+   "offered": "2.5.1+",
+   "installed": "1.0.0",
+   "newer": false
+  },
+  {
+   "offered": "9.0.0",
+   "installed": "2.5.1+",
+   "newer": false
+  },
+  {
+   "offered": "2.5.1-a..b",
+   "installed": "1.0.0",
+   "newer": false
+  },
+  {
+   "offered": "9.0.0",
+   "installed": "2.5.1-a..b",
+   "newer": false
+  },
+  {
+   "offered": "2.5.1-.a",
+   "installed": "1.0.0",
+   "newer": false
+  },
+  {
+   "offered": "9.0.0",
+   "installed": "2.5.1-.a",
+   "newer": false
+  },
+  {
+   "offered": "2.5.1-a.",
+   "installed": "1.0.0",
+   "newer": false
+  },
+  {
+   "offered": "9.0.0",
+   "installed": "2.5.1-a.",
+   "newer": false
+  },
+  {
+   "offered": "2.5.1-a/b",
+   "installed": "1.0.0",
+   "newer": false
+  },
+  {
+   "offered": "9.0.0",
+   "installed": "2.5.1-a/b",
+   "newer": false
+  },
+  {
+   "offered": "2.5.1+a/b",
+   "installed": "1.0.0",
+   "newer": false
+  },
+  {
+   "offered": "9.0.0",
+   "installed": "2.5.1+a/b",
+   "newer": false
+  },
+  {
+   "offered": "2.5.1-ä",
+   "installed": "1.0.0",
+   "newer": false
+  },
+  {
+   "offered": "9.0.0",
+   "installed": "2.5.1-ä",
+   "newer": false
+  },
+  {
+   "offered": "../2.5.1",
+   "installed": "1.0.0",
+   "newer": false
+  },
+  {
+   "offered": "9.0.0",
+   "installed": "../2.5.1",
+   "newer": false
+  },
+  {
+   "offered": "2.5.1/..",
+   "installed": "1.0.0",
+   "newer": false
+  },
+  {
+   "offered": "9.0.0",
+   "installed": "2.5.1/..",
+   "newer": false
+  },
+  {
+   "offered": "2.5 .1",
+   "installed": "1.0.0",
+   "newer": false
+  },
+  {
+   "offered": "9.0.0",
+   "installed": "2.5 .1",
+   "newer": false
+  },
+  {
+   "offered": "2.5.1 -a",
+   "installed": "1.0.0",
+   "newer": false
+  },
+  {
+   "offered": "9.0.0",
+   "installed": "2.5.1 -a",
+   "newer": false
+  },
+  {
+   "offered": "2.5.1;a",
+   "installed": "1.0.0",
+   "newer": false
+  },
+  {
+   "offered": "9.0.0",
+   "installed": "2.5.1;a",
+   "newer": false
+  },
+  {
+   "offered": "2.5.1\n2.5.2",
+   "installed": "1.0.0",
+   "newer": false
+  },
+  {
+   "offered": "9.0.0",
+   "installed": "2.5.1\n2.5.2",
+   "newer": false
+  },
+  {
+   "offered": "vv2.5.1",
+   "installed": "1.0.0",
+   "newer": false
+  },
+  {
+   "offered": "9.0.0",
+   "installed": "vv2.5.1",
+   "newer": false
+  },
+  {
+   "offered": "1.2.3.4.5",
+   "installed": "1.0.0",
+   "newer": false
+  },
+  {
+   "offered": "9.0.0",
+   "installed": "1.2.3.4.5",
+   "newer": false
+  },
+  {
+   "offered": "99999999.1",
+   "installed": "1.0.0",
+   "newer": false
+  },
+  {
+   "offered": "9.0.0",
+   "installed": "99999999.1",
+   "newer": false
+  },
+  {
+   "offered": "2.5.1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "installed": "1.0.0",
+   "newer": false
+  },
+  {
+   "offered": "9.0.0",
+   "installed": "2.5.1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "newer": false
+  }
+ ],
+ "versionTexts": [
+  {
+   "raw": "2.5.1",
+   "ok": true,
+   "clean": "2.5.1"
+  },
+  {
+   "raw": "v2.5.1-login.2",
+   "ok": true,
+   "clean": "2.5.1-login.2"
+  },
+  {
+   "raw": " \t2.5.1-login.10 \r\n",
+   "ok": true,
+   "clean": "2.5.1-login.10"
+  },
+  {
+   "raw": "2.5.1-login.2+build.7",
+   "ok": true,
+   "clean": "2.5.1-login.2+build.7"
+  },
+  {
+   "raw": "2.5.1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "ok": true,
+   "clean": "2.5.1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  {
+   "raw": "",
+   "ok": false,
+   "clean": ""
+  },
+  {
+   "raw": " ",
+   "ok": false,
+   "clean": ""
+  },
+  {
+   "raw": "v",
+   "ok": false,
+   "clean": ""
+  },
+  {
+   "raw": "2",
+   "ok": false,
+   "clean": ""
+  },
+  {
+   "raw": "2.5.x",
+   "ok": false,
+   "clean": ""
+  },
+  {
+   "raw": "2..5",
+   "ok": false,
+   "clean": ""
+  },
+  {
+   "raw": "2.5.",
+   "ok": false,
+   "clean": ""
+  },
+  {
+   "raw": ".2.5",
+   "ok": false,
+   "clean": ""
+  },
+  {
+   "raw": "-2.5",
+   "ok": false,
+   "clean": ""
+  },
+  {
+   "raw": "2.5.1-",
+   "ok": false,
+   "clean": ""
+  },
+  {
+   "raw": "2.5.1+",
+   "ok": false,
+   "clean": ""
+  },
+  {
+   "raw": "2.5.1-a..b",
+   "ok": false,
+   "clean": ""
+  },
+  {
+   "raw": "2.5.1-.a",
+   "ok": false,
+   "clean": ""
+  },
+  {
+   "raw": "2.5.1-a.",
+   "ok": false,
+   "clean": ""
+  },
+  {
+   "raw": "2.5.1-a/b",
+   "ok": false,
+   "clean": ""
+  },
+  {
+   "raw": "2.5.1+a/b",
+   "ok": false,
+   "clean": ""
+  },
+  {
+   "raw": "2.5.1-ä",
+   "ok": false,
+   "clean": ""
+  },
+  {
+   "raw": "../2.5.1",
+   "ok": false,
+   "clean": ""
+  },
+  {
+   "raw": "2.5.1/..",
+   "ok": false,
+   "clean": ""
+  },
+  {
+   "raw": "2.5 .1",
+   "ok": false,
+   "clean": ""
+  },
+  {
+   "raw": "2.5.1 -a",
+   "ok": false,
+   "clean": ""
+  },
+  {
+   "raw": "2.5.1;a",
+   "ok": false,
+   "clean": ""
+  },
+  {
+   "raw": "2.5.1\n2.5.2",
+   "ok": false,
+   "clean": ""
+  },
+  {
+   "raw": "vv2.5.1",
+   "ok": false,
+   "clean": ""
+  },
+  {
+   "raw": "1.2.3.4.5",
+   "ok": false,
+   "clean": ""
+  },
+  {
+   "raw": "99999999.1",
+   "ok": false,
+   "clean": ""
+  },
+  {
+   "raw": "2.5.1-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "ok": false,
+   "clean": ""
+  }
+ ],
+ "lists": [
+  {
+   "name": "signed by key 1",
+   "file": "tailremote-update-1 30450221008ac414f6b4cdf9eb249f700470d53e3260b8d835e78c5c949de0f51388b737ed02205104ce3b06e1645d77474459edb724b211fb81e5121b9017298937c97f13b429\n{\"version\":\"2.5.1-login.2\",\"notes\":\"Test\"}\n",
+   "fillTo": 0,
+   "ok": true
+  },
+  {
+   "name": "signed by key 2",
+   "file": "tailremote-update-1 30440220136fc297e0295c9d1850a943ce7f37de189b5fd47e206fd8d8206fb2ff3694620220530c99be22a099e663e482c07fed87debc012b13e2d16c5ddaaa13b3ae7daede\n{\"version\":\"2.5.1-login.2\",\"notes\":\"Test\"}\n",
+   "fillTo": 0,
+   "ok": true
+  },
+  {
+   "name": "signed by a third key",
+   "file": "tailremote-update-1 30450220667e0a64a821d6fb302ae2adceb38a3294c5c641944df02905b505e94ecab359022100efb98c1b2c8a022759c4164682ca222a930f6608a7237d9d94e62415cb32949c\n{\"version\":\"2.5.1-login.2\",\"notes\":\"Test\"}\n",
+   "fillTo": 0,
+   "ok": false
+  },
+  {
+   "name": "one byte of the list changed",
+   "file": "tailremote-update-1 30450221008ac414f6b4cdf9eb249f700470d53e3260b8d835e78c5c949de0f51388b737ed02205104ce3b06e1645d77474459edb724b211fb81e5121b9017298937c97f13b429\n{\"version\":\"2.5.1-login.3\",\"notes\":\"Test\"}\n",
+   "fillTo": 0,
+   "ok": false
+  },
+  {
+   "name": "one byte more in the list",
+   "file": "tailremote-update-1 30450221008ac414f6b4cdf9eb249f700470d53e3260b8d835e78c5c949de0f51388b737ed02205104ce3b06e1645d77474459edb724b211fb81e5121b9017298937c97f13b429\n{\"version\":\"2.5.1-login.2\",\"notes\":\"Test\"}\n ",
+   "fillTo": 0,
+   "ok": false
+  },
+  {
+   "name": "one byte less in the list",
+   "file": "tailremote-update-1 30450221008ac414f6b4cdf9eb249f700470d53e3260b8d835e78c5c949de0f51388b737ed02205104ce3b06e1645d77474459edb724b211fb81e5121b9017298937c97f13b429\n{\"version\":\"2.5.1-login.2\",\"notes\":\"Test\"}",
+   "fillTo": 0,
+   "ok": false
+  },
+  {
+   "name": "one digit of the signature changed",
+   "file": "tailremote-update-1 30450221008ac414f6b4cdf9eb249f700470d53e3260b8d835e78c5c949de0f51388b737ed02205104ce3b06e1645d77474459edb724b211fb81e5121b9017298937c97f13b420\n{\"version\":\"2.5.1-login.2\",\"notes\":\"Test\"}\n",
+   "fillTo": 0,
+   "ok": false
+  },
+  {
+   "name": "signature of another list",
+   "file": "tailremote-update-1 3046022100ffaa872abf038bb9a07e2635ca19c44cdfbe806150b6c4d3c800d4cb23237227022100a5d1f06b9076735a05d41bf48dc9537536d4f99ffded87f633a4b76824dc29f9\n{\"version\":\"2.5.1-login.2\",\"notes\":\"Test\"}\n",
+   "fillTo": 0,
+   "ok": false
+  },
+  {
+   "name": "no line 1",
+   "file": "{\"version\":\"2.5.1-login.2\",\"notes\":\"Test\"}\n",
+   "fillTo": 0,
+   "ok": false
+  },
+  {
+   "name": "signature of the SHA-256 as text",
+   "file": "tailremote-update-1 304402207d1bb105def69efbc172f584388325d4563ac3482b30767f6b839163b9d3ec9f02201062f0e3d769b056d524f54d6627d506d480891436e0b094ee85309de7ac9133\n{\"version\":\"2.5.1-login.2\",\"notes\":\"Test\"}\n",
+   "fillTo": 0,
+   "ok": false
+  },
+  {
+   "name": "no line feed",
+   "file": "tailremote-update-1 30450221008ac414f6b4cdf9eb249f700470d53e3260b8d835e78c5c949de0f51388b737ed02205104ce3b06e1645d77474459edb724b211fb81e5121b9017298937c97f13b429{\"version\":\"2.5.1-login.2\",\"notes\":\"Test\"}",
+   "fillTo": 0,
+   "ok": false
+  },
+  {
+   "name": "line 1 alone, without a line feed",
+   "file": "tailremote-update-1 30450221008ac414f6b4cdf9eb249f700470d53e3260b8d835e78c5c949de0f51388b737ed02205104ce3b06e1645d77474459edb724b211fb81e5121b9017298937c97f13b429",
+   "fillTo": 0,
+   "ok": false
+  },
+  {
+   "name": "carriage return and line feed",
+   "file": "tailremote-update-1 30450221008ac414f6b4cdf9eb249f700470d53e3260b8d835e78c5c949de0f51388b737ed02205104ce3b06e1645d77474459edb724b211fb81e5121b9017298937c97f13b429\r\n{\"version\":\"2.5.1-login.2\",\"notes\":\"Test\"}\n",
+   "fillTo": 0,
+   "ok": false
+  },
+  {
+   "name": "carriage return alone",
+   "file": "tailremote-update-1 30450221008ac414f6b4cdf9eb249f700470d53e3260b8d835e78c5c949de0f51388b737ed02205104ce3b06e1645d77474459edb724b211fb81e5121b9017298937c97f13b429\r{\"version\":\"2.5.1-login.2\",\"notes\":\"Test\"}\n",
+   "fillTo": 0,
+   "ok": false
+  },
+  {
+   "name": "upper-case hex",
+   "file": "tailremote-update-1 30450221008AC414F6B4CDF9EB249F700470D53E3260B8D835E78C5C949DE0F51388B737ED02205104CE3B06E1645D77474459EDB724B211FB81E5121B9017298937C97F13B429\n{\"version\":\"2.5.1-login.2\",\"notes\":\"Test\"}\n",
+   "fillTo": 0,
+   "ok": false
+  },
+  {
+   "name": "odd number of digits",
+   "file": "tailremote-update-1 30450221008ac414f6b4cdf9eb249f700470d53e3260b8d835e78c5c949de0f51388b737ed02205104ce3b06e1645d77474459edb724b211fb81e5121b9017298937c97f13b42\n{\"version\":\"2.5.1-login.2\",\"notes\":\"Test\"}\n",
+   "fillTo": 0,
+   "ok": false
+  },
+  {
+   "name": "two digits too many",
+   "file": "tailremote-update-1 30450221008ac414f6b4cdf9eb249f700470d53e3260b8d835e78c5c949de0f51388b737ed02205104ce3b06e1645d77474459edb724b211fb81e5121b9017298937c97f13b42900\n{\"version\":\"2.5.1-login.2\",\"notes\":\"Test\"}\n",
+   "fillTo": 0,
+   "ok": false
+  },
+  {
+   "name": "very long signature",
+   "file": "tailremote-update-1 30450221008ac414f6b4cdf9eb249f700470d53e3260b8d835e78c5c949de0f51388b737ed02205104ce3b06e1645d77474459edb724b211fb81e5121b9017298937c97f13b42930450221008ac414f6b4cdf9eb249f700470d53e3260b8d835e78c5c949de0f51388b737ed02205104ce3b06e1645d77474459edb724b211fb81e5121b9017298937c97f13b42930450221008ac414f6b4cdf9eb249f700470d53e3260b8d835e78c5c949de0f51388b737ed02205104ce3b06e1645d77474459edb724b211fb81e5121b9017298937c97f13b42930450221008ac414f6b4cdf9eb249f700470d53e3260b8d835e78c5c949de0f51388b737ed02205104ce3b06e1645d77474459edb724b211fb81e5121b9017298937c97f13b42930450221008ac414f6b4cdf9eb249f700470d53e3260b8d835e78c5c949de0f51388b737ed02205104ce3b06e1645d77474459edb724b211fb81e5121b9017298937c97f13b42930450221008ac414f6b4cdf9eb249f700470d53e3260b8d835e78c5c949de0f51388b737ed02205104ce3b06e1645d77474459edb724b211fb81e5121b9017298937c97f13b42930450221008ac414f6b4cdf9eb249f700470d53e3260b8d835e78c5c949de0f51388b737ed02205104ce3b06e1645d77474459edb724b211fb81e5121b9017298937c97f13b42930450221008ac414f6b4cdf9eb249f700470d53e3260b8d835e78c5c949de0f51388b737ed02205104ce3b06e1645d77474459edb724b211fb81e5121b9017298937c97f13b429\n{\"version\":\"2.5.1-login.2\",\"notes\":\"Test\"}\n",
+   "fillTo": 0,
+   "ok": false
+  },
+  {
+   "name": "blank after the signature",
+   "file": "tailremote-update-1 30450221008ac414f6b4cdf9eb249f700470d53e3260b8d835e78c5c949de0f51388b737ed02205104ce3b06e1645d77474459edb724b211fb81e5121b9017298937c97f13b429 \n{\"version\":\"2.5.1-login.2\",\"notes\":\"Test\"}\n",
+   "fillTo": 0,
+   "ok": false
+  },
+  {
+   "name": "word after the signature",
+   "file": "tailremote-update-1 30450221008ac414f6b4cdf9eb249f700470d53e3260b8d835e78c5c949de0f51388b737ed02205104ce3b06e1645d77474459edb724b211fb81e5121b9017298937c97f13b429 key-1\n{\"version\":\"2.5.1-login.2\",\"notes\":\"Test\"}\n",
+   "fillTo": 0,
+   "ok": false
+  },
+  {
+   "name": "two blanks before the signature",
+   "file": "tailremote-update-1  30450221008ac414f6b4cdf9eb249f700470d53e3260b8d835e78c5c949de0f51388b737ed02205104ce3b06e1645d77474459edb724b211fb81e5121b9017298937c97f13b429\n{\"version\":\"2.5.1-login.2\",\"notes\":\"Test\"}\n",
+   "fillTo": 0,
+   "ok": false
+  },
+  {
+   "name": "blank before line 1",
+   "file": " tailremote-update-1 30450221008ac414f6b4cdf9eb249f700470d53e3260b8d835e78c5c949de0f51388b737ed02205104ce3b06e1645d77474459edb724b211fb81e5121b9017298937c97f13b429\n{\"version\":\"2.5.1-login.2\",\"notes\":\"Test\"}\n",
+   "fillTo": 0,
+   "ok": false
+  },
+  {
+   "name": "line feed before line 1",
+   "file": "\ntailremote-update-1 30450221008ac414f6b4cdf9eb249f700470d53e3260b8d835e78c5c949de0f51388b737ed02205104ce3b06e1645d77474459edb724b211fb81e5121b9017298937c97f13b429\n{\"version\":\"2.5.1-login.2\",\"notes\":\"Test\"}\n",
+   "fillTo": 0,
+   "ok": false
+  },
+  {
+   "name": "no signature in line 1",
+   "file": "tailremote-update-1 \n{\"version\":\"2.5.1-login.2\",\"notes\":\"Test\"}\n",
+   "fillTo": 0,
+   "ok": false
+  },
+  {
+   "name": "no blank in line 1",
+   "file": "tailremote-update-130450221008ac414f6b4cdf9eb249f700470d53e3260b8d835e78c5c949de0f51388b737ed02205104ce3b06e1645d77474459edb724b211fb81e5121b9017298937c97f13b429\n{\"version\":\"2.5.1-login.2\",\"notes\":\"Test\"}\n",
+   "fillTo": 0,
+   "ok": false
+  },
+  {
+   "name": "another form of the list",
+   "file": "tailremote-update-2 30450221008ac414f6b4cdf9eb249f700470d53e3260b8d835e78c5c949de0f51388b737ed02205104ce3b06e1645d77474459edb724b211fb81e5121b9017298937c97f13b429\n{\"version\":\"2.5.1-login.2\",\"notes\":\"Test\"}\n",
+   "fillTo": 0,
+   "ok": false
+  },
+  {
+   "name": "upper-case start of line 1",
+   "file": "TailRemote-update-1 30450221008ac414f6b4cdf9eb249f700470d53e3260b8d835e78c5c949de0f51388b737ed02205104ce3b06e1645d77474459edb724b211fb81e5121b9017298937c97f13b429\n{\"version\":\"2.5.1-login.2\",\"notes\":\"Test\"}\n",
+   "fillTo": 0,
+   "ok": false
+  },
+  {
+   "name": "empty list",
+   "file": "tailremote-update-1 3046022100e5579c5c7f80348c3a5bfdfb854f137d746e3042a0249c12bbc5d96ce557a17302210085305f1d7091db5903c7a657c6f53a171b6f4c91596060828b8bc46a61d31f3c\n",
+   "fillTo": 0,
+   "ok": false
+  },
+  {
+   "name": "empty file",
+   "file": "",
+   "fillTo": 0,
+   "ok": false
+  },
+  {
+   "name": "longest list",
+   "file": "tailremote-update-1 30450220692ee677f4fbb265e181bb77d42b73be1c8ee99f37e5a63309dcc98b2f4ce4440221009e83a39aa5142b7dfab8d01d574636d04e9d13e49d1049a89c41f1a0f9db4fdb\n{\"version\":\"2.5.1-login.2\",\"notes\":\"Test\"}\n",
+   "fillTo": 262144,
+   "ok": true
+  },
+  {
+   "name": "one byte too long",
+   "file": "tailremote-update-1 3045022100f98d08de96d9dd490e76c163ccd2e484e143817e20e450e03f203002108d1fe5022005f90fee72dcc3daf70eaf8a80afae9345e0ec09a8cd215a96f0ef2f9d3be58f\n{\"version\":\"2.5.1-login.2\",\"notes\":\"Test\"}\n",
+   "fillTo": 262145,
+   "ok": false
+  }
+ ],
+ "hostLists": [
+  {
+   "name": "9.9.9, key 1",
+   "file": "tailremote-update-1 304402200ffb439f4bbfd32eaa9fc8c3f686c1ad76fb42e22096bcaea3d099881533bf2002202f23209a68b2ecae826aa8b63c0c71527428cc14289e313c16aad58fcb8c8db3\n{\"version\":\"9.9.9\",\"notes\":\"Web update test\",\"platforms\":{\"linux-arch-x86_64\":{\"version\":\"9.9.9\",\"urls\":[\"http://127.0.0.1:8917/v9.9.9/tailremote-9.9.9-1-x86_64.pkg.tar.zst\"],\"sha256\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"},\"linux-deb-amd64\":{\"version\":\"9.9.9\",\"urls\":[\"http://127.0.0.1:8917/v9.9.9/tailremote_9.9.9_amd64.deb\"],\"sha256\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"},\"linux-deb-arm64\":{\"version\":\"9.9.9\",\"urls\":[\"http://127.0.0.1:8917/v9.9.9/tailremote_9.9.9_arm64.deb\"],\"sha256\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"},\"windows-x64-setup\":{\"version\":\"9.9.9\",\"urls\":[\"http://127.0.0.1:8917/v9.9.9/TailRemote-9.9.9-windows-x64-selfsigned-setup.exe\"],\"sha256\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"},\"windows-x64\":{\"version\":\"9.9.9\",\"urls\":[\"http://127.0.0.1:8917/v9.9.9/TailRemote-9.9.9-windows-x64-selfsigned.zip\"],\"sha256\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"}}}",
+   "ok": true
+  },
+  {
+   "name": "9.9.9, key 2",
+   "file": "tailremote-update-1 3045022100a2223c3cecb4a9b8a29fdfc84397879e0c36bf9964cf52c2c591cae6884d3d640220050ceb74406a7e4a394b6b0fb735912954c17251508869c1532295513c05b85e\n{\"version\":\"9.9.9\",\"notes\":\"Web update test\",\"platforms\":{\"linux-arch-x86_64\":{\"version\":\"9.9.9\",\"urls\":[\"http://127.0.0.1:8917/v9.9.9/tailremote-9.9.9-1-x86_64.pkg.tar.zst\"],\"sha256\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"},\"linux-deb-amd64\":{\"version\":\"9.9.9\",\"urls\":[\"http://127.0.0.1:8917/v9.9.9/tailremote_9.9.9_amd64.deb\"],\"sha256\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"},\"linux-deb-arm64\":{\"version\":\"9.9.9\",\"urls\":[\"http://127.0.0.1:8917/v9.9.9/tailremote_9.9.9_arm64.deb\"],\"sha256\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"},\"windows-x64-setup\":{\"version\":\"9.9.9\",\"urls\":[\"http://127.0.0.1:8917/v9.9.9/TailRemote-9.9.9-windows-x64-selfsigned-setup.exe\"],\"sha256\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"},\"windows-x64\":{\"version\":\"9.9.9\",\"urls\":[\"http://127.0.0.1:8917/v9.9.9/TailRemote-9.9.9-windows-x64-selfsigned.zip\"],\"sha256\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"}}}",
+   "ok": true
+  },
+  {
+   "name": "9.9.9, third key",
+   "file": "tailremote-update-1 304502210081cd190830b372f2633549b79378e4d35ad467974a582dec20dcee0d48103458022072af9481d7972f0327ecb1b0efb8006499acf2ed67334ef27ab5bac2f85760ee\n{\"version\":\"9.9.9\",\"notes\":\"Web update test\",\"platforms\":{\"linux-arch-x86_64\":{\"version\":\"9.9.9\",\"urls\":[\"http://127.0.0.1:8917/v9.9.9/tailremote-9.9.9-1-x86_64.pkg.tar.zst\"],\"sha256\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"},\"linux-deb-amd64\":{\"version\":\"9.9.9\",\"urls\":[\"http://127.0.0.1:8917/v9.9.9/tailremote_9.9.9_amd64.deb\"],\"sha256\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"},\"linux-deb-arm64\":{\"version\":\"9.9.9\",\"urls\":[\"http://127.0.0.1:8917/v9.9.9/tailremote_9.9.9_arm64.deb\"],\"sha256\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"},\"windows-x64-setup\":{\"version\":\"9.9.9\",\"urls\":[\"http://127.0.0.1:8917/v9.9.9/TailRemote-9.9.9-windows-x64-selfsigned-setup.exe\"],\"sha256\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"},\"windows-x64\":{\"version\":\"9.9.9\",\"urls\":[\"http://127.0.0.1:8917/v9.9.9/TailRemote-9.9.9-windows-x64-selfsigned.zip\"],\"sha256\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"}}}",
+   "ok": false
+  },
+  {
+   "name": "9.9.9, one byte changed",
+   "file": "tailremote-update-1 304402200ffb439f4bbfd32eaa9fc8c3f686c1ad76fb42e22096bcaea3d099881533bf2002202f23209a68b2ecae826aa8b63c0c71527428cc14289e313c16aad58fcb8c8db3\n{\"version\":\"9.9.9\",\"notes\":\"Web update text\",\"platforms\":{\"linux-arch-x86_64\":{\"version\":\"9.9.9\",\"urls\":[\"http://127.0.0.1:8917/v9.9.9/tailremote-9.9.9-1-x86_64.pkg.tar.zst\"],\"sha256\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"},\"linux-deb-amd64\":{\"version\":\"9.9.9\",\"urls\":[\"http://127.0.0.1:8917/v9.9.9/tailremote_9.9.9_amd64.deb\"],\"sha256\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"},\"linux-deb-arm64\":{\"version\":\"9.9.9\",\"urls\":[\"http://127.0.0.1:8917/v9.9.9/tailremote_9.9.9_arm64.deb\"],\"sha256\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"},\"windows-x64-setup\":{\"version\":\"9.9.9\",\"urls\":[\"http://127.0.0.1:8917/v9.9.9/TailRemote-9.9.9-windows-x64-selfsigned-setup.exe\"],\"sha256\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"},\"windows-x64\":{\"version\":\"9.9.9\",\"urls\":[\"http://127.0.0.1:8917/v9.9.9/TailRemote-9.9.9-windows-x64-selfsigned.zip\"],\"sha256\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"}}}",
+   "ok": false
+  },
+  {
+   "name": "9.9.9, no signature",
+   "file": "{\"version\":\"9.9.9\",\"notes\":\"Web update test\",\"platforms\":{\"linux-arch-x86_64\":{\"version\":\"9.9.9\",\"urls\":[\"http://127.0.0.1:8917/v9.9.9/tailremote-9.9.9-1-x86_64.pkg.tar.zst\"],\"sha256\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"},\"linux-deb-amd64\":{\"version\":\"9.9.9\",\"urls\":[\"http://127.0.0.1:8917/v9.9.9/tailremote_9.9.9_amd64.deb\"],\"sha256\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"},\"linux-deb-arm64\":{\"version\":\"9.9.9\",\"urls\":[\"http://127.0.0.1:8917/v9.9.9/tailremote_9.9.9_arm64.deb\"],\"sha256\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"},\"windows-x64-setup\":{\"version\":\"9.9.9\",\"urls\":[\"http://127.0.0.1:8917/v9.9.9/TailRemote-9.9.9-windows-x64-selfsigned-setup.exe\"],\"sha256\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"},\"windows-x64\":{\"version\":\"9.9.9\",\"urls\":[\"http://127.0.0.1:8917/v9.9.9/TailRemote-9.9.9-windows-x64-selfsigned.zip\"],\"sha256\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"}}}",
+   "ok": false
+  },
+  {
+   "name": "2.3.1, key 1",
+   "file": "tailremote-update-1 3044022062e43a44e4d61f8357936d4ef0d3a37cf6043e69bfacae2df23ee741be2500f7022050279f5f359d718b12c061eb6878eace345bb045453465bc8b19354c09895bc9\n{\"version\":\"2.3.1\",\"notes\":\"Web update test\",\"platforms\":{\"linux-arch-x86_64\":{\"version\":\"2.3.1\",\"urls\":[\"http://127.0.0.1:8917/v2.3.1/tailremote-2.3.1-1-x86_64.pkg.tar.zst\"],\"sha256\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"},\"linux-deb-amd64\":{\"version\":\"2.3.1\",\"urls\":[\"http://127.0.0.1:8917/v2.3.1/tailremote_2.3.1_amd64.deb\"],\"sha256\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"},\"linux-deb-arm64\":{\"version\":\"2.3.1\",\"urls\":[\"http://127.0.0.1:8917/v2.3.1/tailremote_2.3.1_arm64.deb\"],\"sha256\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"}}}",
+   "ok": true
+  },
+  {
+   "name": "2.4.0, key 1",
+   "file": "tailremote-update-1 304502202bc91d4aec5ce6e2142472e7e4730feb4882ad3e598912dbcddf191296347a1002210083c38dddc799e6e7751e0e460ea0255a893d261c5ef270bf4ad05fd19d53660c\n{\"version\":\"2.4.0\",\"notes\":\"Web update test\",\"platforms\":{\"linux-arch-x86_64\":{\"version\":\"2.4.0\",\"urls\":[\"http://127.0.0.1:8917/v2.4.0/tailremote-2.4.0-1-x86_64.pkg.tar.zst\"],\"sha256\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"},\"linux-deb-amd64\":{\"version\":\"2.4.0\",\"urls\":[\"http://127.0.0.1:8917/v2.4.0/tailremote_2.4.0_amd64.deb\"],\"sha256\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"},\"linux-deb-arm64\":{\"version\":\"2.4.0\",\"urls\":[\"http://127.0.0.1:8917/v2.4.0/tailremote_2.4.0_arm64.deb\"],\"sha256\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"}}}",
+   "ok": true
+  },
+  {
+   "name": "1.0.0, key 1",
+   "file": "tailremote-update-1 304502202cfc8f530b1a0ebb07e295500c0deafffa531fdd17308383e8d38e42b947a6760221008076eebe84a336bc6ec3c2ac63316d5d109360bdc17b7218df3033201754d595\n{\"version\":\"1.0.0\",\"notes\":\"Web update test\",\"platforms\":{\"linux-arch-x86_64\":{\"version\":\"1.0.0\",\"urls\":[\"http://127.0.0.1:8917/v1.0.0/tailremote-1.0.0-1-x86_64.pkg.tar.zst\"],\"sha256\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"},\"linux-deb-amd64\":{\"version\":\"1.0.0\",\"urls\":[\"http://127.0.0.1:8917/v1.0.0/tailremote_1.0.0_amd64.deb\"],\"sha256\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"},\"linux-deb-arm64\":{\"version\":\"1.0.0\",\"urls\":[\"http://127.0.0.1:8917/v1.0.0/tailremote_1.0.0_arm64.deb\"],\"sha256\":\"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"}}}",
+   "ok": true
+  }
+ ],
+ "addresses": [
+  {
+   "name": "file of a release",
+   "url": "https://github.com/vietairs/tailremote-login/releases/download/v2.5.1-login.1/TailRemote-2.5.1-login.1-arm64.zip",
+   "base": "https://github.com/vietairs/tailremote-login/releases/download/",
+   "ok": true
+  },
+  {
+   "name": "file with a plus sign",
+   "url": "https://github.com/vietairs/tailremote-login/releases/download/v2.5.1+7/tailremote_2.5.1+7_amd64.deb",
+   "base": "https://github.com/vietairs/tailremote-login/releases/download/",
+   "ok": true
+  },
+  {
+   "name": "longest address",
+   "url": "https://github.com/vietairs/tailremote-login/releases/download/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "base": "https://github.com/vietairs/tailremote-login/releases/download/",
+   "ok": true
+  },
+  {
+   "name": "address too long",
+   "url": "https://github.com/vietairs/tailremote-login/releases/download/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "base": "https://github.com/vietairs/tailremote-login/releases/download/",
+   "ok": false
+  },
+  {
+   "name": "upstream",
+   "url": "https://github.com/LewisOrton/tailremote/releases/download/v2.5.1/TailRemote-2.5.1-arm64.zip",
+   "base": "https://github.com/vietairs/tailremote-login/releases/download/",
+   "ok": false
+  },
+  {
+   "name": "page of our releases",
+   "url": "https://github.com/vietairs/tailremote-login/releases/tag/v2.5.1",
+   "base": "https://github.com/vietairs/tailremote-login/releases/download/",
+   "ok": false
+  },
+  {
+   "name": "plain http",
+   "url": "http://github.com/vietairs/tailremote-login/releases/download/a.zip",
+   "base": "https://github.com/vietairs/tailremote-login/releases/download/",
+   "ok": false
+  },
+  {
+   "name": "upper-case start",
+   "url": "HTTPS://github.com/vietairs/tailremote-login/releases/download/a.zip",
+   "base": "https://github.com/vietairs/tailremote-login/releases/download/",
+   "ok": false
+  },
+  {
+   "name": "longer server name",
+   "url": "https://github.com.example/vietairs/tailremote-login/releases/download/a.zip",
+   "base": "https://github.com/vietairs/tailremote-login/releases/download/",
+   "ok": false
+  },
+  {
+   "name": "server name after an at sign",
+   "url": "https://github.com@example/vietairs/tailremote-login/releases/download/a.zip",
+   "base": "https://github.com/vietairs/tailremote-login/releases/download/",
+   "ok": false
+  },
+  {
+   "name": "way up",
+   "url": "https://github.com/vietairs/tailremote-login/releases/download/../../../other/file",
+   "base": "https://github.com/vietairs/tailremote-login/releases/download/",
+   "ok": false
+  },
+  {
+   "name": "way up in the middle",
+   "url": "https://github.com/vietairs/tailremote-login/releases/download/v1/../../../../other/file",
+   "base": "https://github.com/vietairs/tailremote-login/releases/download/",
+   "ok": false
+  },
+  {
+   "name": "way up at the end",
+   "url": "https://github.com/vietairs/tailremote-login/releases/download/v1/..",
+   "base": "https://github.com/vietairs/tailremote-login/releases/download/",
+   "ok": false
+  },
+  {
+   "name": "two slashes",
+   "url": "https://github.com/vietairs/tailremote-login/releases/download/a//b",
+   "base": "https://github.com/vietairs/tailremote-login/releases/download/",
+   "ok": false
+  },
+  {
+   "name": "slash straight after the start",
+   "url": "https://github.com/vietairs/tailremote-login/releases/download//a",
+   "base": "https://github.com/vietairs/tailremote-login/releases/download/",
+   "ok": false
+  },
+  {
+   "name": "question mark",
+   "url": "https://github.com/vietairs/tailremote-login/releases/download/a?b",
+   "base": "https://github.com/vietairs/tailremote-login/releases/download/",
+   "ok": false
+  },
+  {
+   "name": "percent sign",
+   "url": "https://github.com/vietairs/tailremote-login/releases/download/a%2eb",
+   "base": "https://github.com/vietairs/tailremote-login/releases/download/",
+   "ok": false
+  },
+  {
+   "name": "number sign",
+   "url": "https://github.com/vietairs/tailremote-login/releases/download/a#b",
+   "base": "https://github.com/vietairs/tailremote-login/releases/download/",
+   "ok": false
+  },
+  {
+   "name": "backslash",
+   "url": "https://github.com/vietairs/tailremote-login/releases/download/a\\b",
+   "base": "https://github.com/vietairs/tailremote-login/releases/download/",
+   "ok": false
+  },
+  {
+   "name": "blank",
+   "url": "https://github.com/vietairs/tailremote-login/releases/download/a b",
+   "base": "https://github.com/vietairs/tailremote-login/releases/download/",
+   "ok": false
+  },
+  {
+   "name": "line feed",
+   "url": "https://github.com/vietairs/tailremote-login/releases/download/a\nb",
+   "base": "https://github.com/vietairs/tailremote-login/releases/download/",
+   "ok": false
+  },
+  {
+   "name": "quotation mark",
+   "url": "https://github.com/vietairs/tailremote-login/releases/download/a'b",
+   "base": "https://github.com/vietairs/tailremote-login/releases/download/",
+   "ok": false
+  },
+  {
+   "name": "dollar sign",
+   "url": "https://github.com/vietairs/tailremote-login/releases/download/a$b",
+   "base": "https://github.com/vietairs/tailremote-login/releases/download/",
+   "ok": false
+  },
+  {
+   "name": "at sign",
+   "url": "https://github.com/vietairs/tailremote-login/releases/download/a@b",
+   "base": "https://github.com/vietairs/tailremote-login/releases/download/",
+   "ok": false
+  },
+  {
+   "name": "colon",
+   "url": "https://github.com/vietairs/tailremote-login/releases/download/a:b",
+   "base": "https://github.com/vietairs/tailremote-login/releases/download/",
+   "ok": false
+  },
+  {
+   "name": "letter outside ASCII",
+   "url": "https://github.com/vietairs/tailremote-login/releases/download/aäb",
+   "base": "https://github.com/vietairs/tailremote-login/releases/download/",
+   "ok": false
+  },
+  {
+   "name": "blank before the address",
+   "url": " https://github.com/vietairs/tailremote-login/releases/download/a.zip",
+   "base": "https://github.com/vietairs/tailremote-login/releases/download/",
+   "ok": false
+  },
+  {
+   "name": "start alone",
+   "url": "https://github.com/vietairs/tailremote-login/releases/download/",
+   "base": "https://github.com/vietairs/tailremote-login/releases/download/",
+   "ok": false
+  },
+  {
+   "name": "start without its last slash",
+   "url": "https://github.com/vietairs/tailremote-login/releases/download",
+   "base": "https://github.com/vietairs/tailremote-login/releases/download/",
+   "ok": false
+  },
+  {
+   "name": "empty address",
+   "url": "",
+   "base": "https://github.com/vietairs/tailremote-login/releases/download/",
+   "ok": false
+  },
+  {
+   "name": "empty start",
+   "url": "https://github.com/vietairs/tailremote-login/releases/download/a.zip",
+   "base": "",
+   "ok": false
+  },
+  {
+   "name": "start without a slash at the end",
+   "url": "https://github.com.example/a.zip",
+   "base": "https://github.com",
+   "ok": false
+  },
+  {
+   "name": "local file",
+   "url": "http://127.0.0.1:8917/v9.9.9/a.deb",
+   "base": "http://127.0.0.1:8917/",
+   "ok": true
+  },
+  {
+   "name": "local file, longer server name",
+   "url": "http://127.0.0.1:8917.example/a",
+   "base": "http://127.0.0.1:8917/",
+   "ok": false
+  },
+  {
+   "name": "local file, longer port",
+   "url": "http://127.0.0.1:89170/a",
+   "base": "http://127.0.0.1:8917/",
+   "ok": false
+  },
+  {
+   "name": "local file with our real start",
+   "url": "http://127.0.0.1:8917/v9.9.9/a.deb",
+   "base": "https://github.com/vietairs/tailremote-login/releases/download/",
+   "ok": false
+  }
+ ]
+}

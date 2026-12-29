@@ -1,0 +1,2186 @@
+{
+  "about": [
+    "All numbers with more than one byte are little-endian. Every message in 'bytes' is binary, every message in 'text' is a text message.",
+    "Each case starts with a new connection. 'events' is what the person does, 'sent' is what the app sends, in this order.",
+    "Channel 'input' is reliable and ordered. Channel 'mouse' is not. Only a move with no button held may use 'mouse', and only when it is open.",
+    "x and y go from 0 (left, top) to 1 (right, bottom). Limit them to this range, multiply by 65535 and round. Exactly half goes up.",
+    "Modifier bits: Shift 1, Control 2, Alt 4, Meta 8, Caps Lock 16. Buttons: left 0, middle 1, right 2, back 3, forward 4.",
+    "'sequence' starts at 1 for each connection. Each move and each button message takes the next number, on both channels together. After 4294967295 comes 1. Never send 0.",
+    "The mouse channel can lose the last move. Before a key, text, wheel or pinch message, the app repeats the last hover position on 'input'.",
+    "dx, dy and amount are 32-bit floating point numbers. They must be finite. Positive dy shows what is further down.",
+    "'arrivals' are messages in the order in which a host receives them. 'takesEffect' says if the pointer moves to that place.",
+    "'differsOn' names a program that does not do this yet. The contract stays as written here.",
+    "'ignoredBy' lists fields that a host reads past. Do not depend on them for that system. Send Shift, Control, Alt and Meta as key messages too."
+  ],
+  "ignoredBy": {
+    "macos": [],
+    "windows": [
+      "modifiers",
+      "repeat"
+    ],
+    "linux": [
+      "modifiers, except for keys",
+      "repeat",
+      "pixels"
+    ]
+  },
+  "cases": [
+    {
+      "name": "move with no button held",
+      "events": [
+        {
+          "type": "pointer",
+          "action": "move",
+          "x": 0.25,
+          "y": 0.75,
+          "buttons": 0,
+          "modifiers": 0
+        }
+      ],
+      "sent": [
+        {
+          "channel": "mouse",
+          "bytes": "01000040ffbf01000000",
+          "means": {
+            "kind": "move",
+            "modifiers": 0,
+            "x": 16384,
+            "y": 49151,
+            "sequence": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "move to the top left corner",
+      "events": [
+        {
+          "type": "pointer",
+          "action": "move",
+          "x": 0,
+          "y": 0,
+          "buttons": 0,
+          "modifiers": 0
+        }
+      ],
+      "sent": [
+        {
+          "channel": "mouse",
+          "bytes": "01000000000001000000",
+          "means": {
+            "kind": "move",
+            "modifiers": 0,
+            "x": 0,
+            "y": 0,
+            "sequence": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "move to the bottom right corner",
+      "events": [
+        {
+          "type": "pointer",
+          "action": "move",
+          "x": 1,
+          "y": 1,
+          "buttons": 0,
+          "modifiers": 0
+        }
+      ],
+      "sent": [
+        {
+          "channel": "mouse",
+          "bytes": "0100ffffffff01000000",
+          "means": {
+            "kind": "move",
+            "modifiers": 0,
+            "x": 65535,
+            "y": 65535,
+            "sequence": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "move to the middle: exactly half goes up",
+      "events": [
+        {
+          "type": "pointer",
+          "action": "move",
+          "x": 0.5,
+          "y": 0.5,
+          "buttons": 0,
+          "modifiers": 0
+        }
+      ],
+      "sent": [
+        {
+          "channel": "mouse",
+          "bytes": "01000080008001000000",
+          "means": {
+            "kind": "move",
+            "modifiers": 0,
+            "x": 32768,
+            "y": 32768,
+            "sequence": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "move past the left and the bottom edge",
+      "events": [
+        {
+          "type": "pointer",
+          "action": "move",
+          "x": -0.25,
+          "y": 1.5,
+          "buttons": 0,
+          "modifiers": 0
+        }
+      ],
+      "sent": [
+        {
+          "channel": "mouse",
+          "bytes": "01000000ffff01000000",
+          "means": {
+            "kind": "move",
+            "modifiers": 0,
+            "x": 0,
+            "y": 65535,
+            "sequence": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "move by the smallest step: low and high byte",
+      "events": [
+        {
+          "type": "pointer",
+          "action": "move",
+          "x": 1.5259021896696422e-05,
+          "y": 0.003906309605554284,
+          "buttons": 0,
+          "modifiers": 0
+        }
+      ],
+      "sent": [
+        {
+          "channel": "mouse",
+          "bytes": "01000100000101000000",
+          "means": {
+            "kind": "move",
+            "modifiers": 0,
+            "x": 1,
+            "y": 256,
+            "sequence": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "move while the mouse channel is not open",
+      "mouseChannelOpen": false,
+      "events": [
+        {
+          "type": "pointer",
+          "action": "move",
+          "x": 0.25,
+          "y": 0.75,
+          "buttons": 0,
+          "modifiers": 0
+        }
+      ],
+      "sent": [
+        {
+          "channel": "input",
+          "bytes": "01000040ffbf01000000",
+          "means": {
+            "kind": "move",
+            "modifiers": 0,
+            "x": 16384,
+            "y": 49151,
+            "sequence": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "move with the left button held",
+      "events": [
+        {
+          "type": "pointer",
+          "action": "move",
+          "x": 0.25,
+          "y": 0.75,
+          "buttons": 1,
+          "modifiers": 0
+        }
+      ],
+      "sent": [
+        {
+          "channel": "input",
+          "bytes": "01000040ffbf01000000",
+          "means": {
+            "kind": "move",
+            "modifiers": 0,
+            "x": 16384,
+            "y": 49151,
+            "sequence": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "move with Shift",
+      "events": [
+        {
+          "type": "pointer",
+          "action": "move",
+          "x": 0.25,
+          "y": 0.75,
+          "buttons": 0,
+          "modifiers": 1
+        }
+      ],
+      "sent": [
+        {
+          "channel": "mouse",
+          "bytes": "01010040ffbf01000000",
+          "means": {
+            "kind": "move",
+            "modifiers": 1,
+            "x": 16384,
+            "y": 49151,
+            "sequence": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "move with Control",
+      "events": [
+        {
+          "type": "pointer",
+          "action": "move",
+          "x": 0.25,
+          "y": 0.75,
+          "buttons": 0,
+          "modifiers": 2
+        }
+      ],
+      "sent": [
+        {
+          "channel": "mouse",
+          "bytes": "01020040ffbf01000000",
+          "means": {
+            "kind": "move",
+            "modifiers": 2,
+            "x": 16384,
+            "y": 49151,
+            "sequence": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "move with Alt",
+      "events": [
+        {
+          "type": "pointer",
+          "action": "move",
+          "x": 0.25,
+          "y": 0.75,
+          "buttons": 0,
+          "modifiers": 4
+        }
+      ],
+      "sent": [
+        {
+          "channel": "mouse",
+          "bytes": "01040040ffbf01000000",
+          "means": {
+            "kind": "move",
+            "modifiers": 4,
+            "x": 16384,
+            "y": 49151,
+            "sequence": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "move with Meta",
+      "events": [
+        {
+          "type": "pointer",
+          "action": "move",
+          "x": 0.25,
+          "y": 0.75,
+          "buttons": 0,
+          "modifiers": 8
+        }
+      ],
+      "sent": [
+        {
+          "channel": "mouse",
+          "bytes": "01080040ffbf01000000",
+          "means": {
+            "kind": "move",
+            "modifiers": 8,
+            "x": 16384,
+            "y": 49151,
+            "sequence": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "move with Caps Lock",
+      "events": [
+        {
+          "type": "pointer",
+          "action": "move",
+          "x": 0.25,
+          "y": 0.75,
+          "buttons": 0,
+          "modifiers": 16
+        }
+      ],
+      "sent": [
+        {
+          "channel": "mouse",
+          "bytes": "01100040ffbf01000000",
+          "means": {
+            "kind": "move",
+            "modifiers": 16,
+            "x": 16384,
+            "y": 49151,
+            "sequence": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "move with all modifiers",
+      "events": [
+        {
+          "type": "pointer",
+          "action": "move",
+          "x": 0.25,
+          "y": 0.75,
+          "buttons": 0,
+          "modifiers": 31
+        }
+      ],
+      "sent": [
+        {
+          "channel": "mouse",
+          "bytes": "011f0040ffbf01000000",
+          "means": {
+            "kind": "move",
+            "modifiers": 31,
+            "x": 16384,
+            "y": 49151,
+            "sequence": 1
+          }
+        }
+      ]
+    },
+    {
+      "name": "left button",
+      "events": [
+        {
+          "type": "pointer",
+          "action": "down",
+          "x": 0.25,
+          "y": 0.75,
+          "button": 0,
+          "buttons": 1,
+          "modifiers": 0
+        },
+        {
+          "type": "pointer",
+          "action": "up",
+          "x": 0.25,
+          "y": 0.75,
+          "button": 0,
+          "buttons": 0,
+          "modifiers": 0
+        }
+      ],
+      "sent": [
+        {
+          "channel": "input",
+          "bytes": "0200000040ffbf01000000",
+          "means": {
+            "kind": "button",
+            "down": true,
+            "modifiers": 0,
+            "button": 0,
+            "x": 16384,
+            "y": 49151,
+            "sequence": 1
+          }
+        },
+        {
+          "channel": "input",
+          "bytes": "0300000040ffbf02000000",
+          "means": {
+            "kind": "button",
+            "down": false,
+            "modifiers": 0,
+            "button": 0,
+            "x": 16384,
+            "y": 49151,
+            "sequence": 2
+          }
+        }
+      ]
+    },
+    {
+      "name": "middle button",
+      "events": [
+        {
+          "type": "pointer",
+          "action": "down",
+          "x": 0.25,
+          "y": 0.75,
+          "button": 1,
+          "buttons": 4,
+          "modifiers": 0
+        },
+        {
+          "type": "pointer",
+          "action": "up",
+          "x": 0.25,
+          "y": 0.75,
+          "button": 1,
+          "buttons": 0,
+          "modifiers": 0
+        }
+      ],
+      "sent": [
+        {
+          "channel": "input",
+          "bytes": "0200010040ffbf01000000",
+          "means": {
+            "kind": "button",
+            "down": true,
+            "modifiers": 0,
+            "button": 1,
+            "x": 16384,
+            "y": 49151,
+            "sequence": 1
+          }
+        },
+        {
+          "channel": "input",
+          "bytes": "0300010040ffbf02000000",
+          "means": {
+            "kind": "button",
+            "down": false,
+            "modifiers": 0,
+            "button": 1,
+            "x": 16384,
+            "y": 49151,
+            "sequence": 2
+          }
+        }
+      ]
+    },
+    {
+      "name": "right button",
+      "events": [
+        {
+          "type": "pointer",
+          "action": "down",
+          "x": 0.25,
+          "y": 0.75,
+          "button": 2,
+          "buttons": 2,
+          "modifiers": 0
+        },
+        {
+          "type": "pointer",
+          "action": "up",
+          "x": 0.25,
+          "y": 0.75,
+          "button": 2,
+          "buttons": 0,
+          "modifiers": 0
+        }
+      ],
+      "sent": [
+        {
+          "channel": "input",
+          "bytes": "0200020040ffbf01000000",
+          "means": {
+            "kind": "button",
+            "down": true,
+            "modifiers": 0,
+            "button": 2,
+            "x": 16384,
+            "y": 49151,
+            "sequence": 1
+          }
+        },
+        {
+          "channel": "input",
+          "bytes": "0300020040ffbf02000000",
+          "means": {
+            "kind": "button",
+            "down": false,
+            "modifiers": 0,
+            "button": 2,
+            "x": 16384,
+            "y": 49151,
+            "sequence": 2
+          }
+        }
+      ]
+    },
+    {
+      "name": "back button",
+      "events": [
+        {
+          "type": "pointer",
+          "action": "down",
+          "x": 0.25,
+          "y": 0.75,
+          "button": 3,
+          "buttons": 8,
+          "modifiers": 0
+        },
+        {
+          "type": "pointer",
+          "action": "up",
+          "x": 0.25,
+          "y": 0.75,
+          "button": 3,
+          "buttons": 0,
+          "modifiers": 0
+        }
+      ],
+      "sent": [
+        {
+          "channel": "input",
+          "bytes": "0200030040ffbf01000000",
+          "means": {
+            "kind": "button",
+            "down": true,
+            "modifiers": 0,
+            "button": 3,
+            "x": 16384,
+            "y": 49151,
+            "sequence": 1
+          }
+        },
+        {
+          "channel": "input",
+          "bytes": "0300030040ffbf02000000",
+          "means": {
+            "kind": "button",
+            "down": false,
+            "modifiers": 0,
+            "button": 3,
+            "x": 16384,
+            "y": 49151,
+            "sequence": 2
+          }
+        }
+      ]
+    },
+    {
+      "name": "forward button",
+      "events": [
+        {
+          "type": "pointer",
+          "action": "down",
+          "x": 0.25,
+          "y": 0.75,
+          "button": 4,
+          "buttons": 16,
+          "modifiers": 0
+        },
+        {
+          "type": "pointer",
+          "action": "up",
+          "x": 0.25,
+          "y": 0.75,
+          "button": 4,
+          "buttons": 0,
+          "modifiers": 0
+        }
+      ],
+      "sent": [
+        {
+          "channel": "input",
+          "bytes": "0200040040ffbf01000000",
+          "means": {
+            "kind": "button",
+            "down": true,
+            "modifiers": 0,
+            "button": 4,
+            "x": 16384,
+            "y": 49151,
+            "sequence": 1
+          }
+        },
+        {
+          "channel": "input",
+          "bytes": "0300040040ffbf02000000",
+          "means": {
+            "kind": "button",
+            "down": false,
+            "modifiers": 0,
+            "button": 4,
+            "x": 16384,
+            "y": 49151,
+            "sequence": 2
+          }
+        }
+      ]
+    },
+    {
+      "name": "button with all modifiers in the corner",
+      "events": [
+        {
+          "type": "pointer",
+          "action": "down",
+          "x": 1,
+          "y": 0,
+          "button": 0,
+          "buttons": 1,
+          "modifiers": 31
+        },
+        {
+          "type": "pointer",
+          "action": "up",
+          "x": 0,
+          "y": 1,
+          "button": 0,
+          "buttons": 0,
+          "modifiers": 31
+        }
+      ],
+      "sent": [
+        {
+          "channel": "input",
+          "bytes": "021f00ffff000001000000",
+          "means": {
+            "kind": "button",
+            "down": true,
+            "modifiers": 31,
+            "button": 0,
+            "x": 65535,
+            "y": 0,
+            "sequence": 1
+          }
+        },
+        {
+          "channel": "input",
+          "bytes": "031f000000ffff02000000",
+          "means": {
+            "kind": "button",
+            "down": false,
+            "modifiers": 31,
+            "button": 0,
+            "x": 0,
+            "y": 65535,
+            "sequence": 2
+          }
+        }
+      ]
+    },
+    {
+      "name": "wheel down",
+      "events": [
+        {
+          "type": "wheel",
+          "x": 0.25,
+          "y": 0.75,
+          "dx": 0,
+          "dy": 120,
+          "modifiers": 0
+        }
+      ],
+      "sent": [
+        {
+          "channel": "input",
+          "bytes": "0400030040ffbf000000000000f042",
+          "means": {
+            "kind": "wheel",
+            "modifiers": 0,
+            "pixels": true,
+            "hasPosition": true,
+            "x": 16384,
+            "y": 49151,
+            "dx": 0.0,
+            "dy": 120.0
+          }
+        }
+      ]
+    },
+    {
+      "name": "wheel up and to the left, with parts of a pixel",
+      "events": [
+        {
+          "type": "wheel",
+          "x": 0.25,
+          "y": 0.75,
+          "dx": -12.5,
+          "dy": -3.25,
+          "modifiers": 1
+        }
+      ],
+      "sent": [
+        {
+          "channel": "input",
+          "bytes": "0401030040ffbf000048c1000050c0",
+          "means": {
+            "kind": "wheel",
+            "modifiers": 1,
+            "pixels": true,
+            "hasPosition": true,
+            "x": 16384,
+            "y": 49151,
+            "dx": -12.5,
+            "dy": -3.25
+          }
+        }
+      ]
+    },
+    {
+      "name": "wheel to the right",
+      "events": [
+        {
+          "type": "wheel",
+          "x": 0.25,
+          "y": 0.75,
+          "dx": 40,
+          "dy": 0,
+          "modifiers": 0
+        }
+      ],
+      "sent": [
+        {
+          "channel": "input",
+          "bytes": "0400030040ffbf0000204200000000",
+          "means": {
+            "kind": "wheel",
+            "modifiers": 0,
+            "pixels": true,
+            "hasPosition": true,
+            "x": 16384,
+            "y": 49151,
+            "dx": 40.0,
+            "dy": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "name": "wheel by less than one pixel",
+      "events": [
+        {
+          "type": "wheel",
+          "x": 0.25,
+          "y": 0.75,
+          "dx": 0.1,
+          "dy": -0.1,
+          "modifiers": 0
+        }
+      ],
+      "sent": [
+        {
+          "channel": "input",
+          "bytes": "0400030040ffbfcdcccc3dcdccccbd",
+          "means": {
+            "kind": "wheel",
+            "modifiers": 0,
+            "pixels": true,
+            "hasPosition": true,
+            "x": 16384,
+            "y": 49151,
+            "dx": 0.10000000149011612,
+            "dy": -0.10000000149011612
+          }
+        }
+      ]
+    },
+    {
+      "name": "wheel by a very large step",
+      "events": [
+        {
+          "type": "wheel",
+          "x": 0.25,
+          "y": 0.75,
+          "dx": -100000,
+          "dy": 100000,
+          "modifiers": 0
+        }
+      ],
+      "sent": [
+        {
+          "channel": "input",
+          "bytes": "0400030040ffbf0050c3c70050c347",
+          "means": {
+            "kind": "wheel",
+            "modifiers": 0,
+            "pixels": true,
+            "hasPosition": true,
+            "x": 16384,
+            "y": 49151,
+            "dx": -100000.0,
+            "dy": 100000.0
+          }
+        }
+      ]
+    },
+    {
+      "name": "wheel with no movement",
+      "events": [
+        {
+          "type": "wheel",
+          "x": 0.25,
+          "y": 0.75,
+          "dx": 0,
+          "dy": 0,
+          "modifiers": 0
+        }
+      ],
+      "sent": [
+        {
+          "channel": "input",
+          "bytes": "0400030040ffbf0000000000000000",
+          "means": {
+            "kind": "wheel",
+            "modifiers": 0,
+            "pixels": true,
+            "hasPosition": true,
+            "x": 16384,
+            "y": 49151,
+            "dx": 0.0,
+            "dy": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "name": "wheel without a position",
+      "events": [
+        {
+          "type": "wheel",
+          "dx": 3,
+          "dy": -7,
+          "modifiers": 31
+        }
+      ],
+      "sent": [
+        {
+          "channel": "input",
+          "bytes": "041f0100000000000040400000e0c0",
+          "means": {
+            "kind": "wheel",
+            "modifiers": 31,
+            "pixels": true,
+            "hasPosition": false,
+            "x": 0,
+            "y": 0,
+            "dx": 3.0,
+            "dy": -7.0
+          }
+        }
+      ]
+    },
+    {
+      "name": "wheel in lines instead of pixels",
+      "events": [
+        {
+          "type": "wheel",
+          "x": 0.25,
+          "y": 0.75,
+          "dx": 1,
+          "dy": 3,
+          "modifiers": 0,
+          "pixel": false
+        }
+      ],
+      "sent": [
+        {
+          "channel": "input",
+          "bytes": "0400020040ffbf0000803f00004040",
+          "means": {
+            "kind": "wheel",
+            "modifiers": 0,
+            "pixels": false,
+            "hasPosition": true,
+            "x": 16384,
+            "y": 49151,
+            "dx": 1.0,
+            "dy": 3.0
+          }
+        }
+      ]
+    },
+    {
+      "name": "key press and release",
+      "events": [
+        {
+          "type": "key",
+          "action": "down",
+          "code": "KeyA",
+          "modifiers": 0,
+          "repeat": false
+        },
+        {
+          "type": "key",
+          "action": "up",
+          "code": "KeyA",
+          "modifiers": 0,
+          "repeat": false
+        }
+      ],
+      "sent": [
+        {
+          "channel": "input",
+          "bytes": "050000044b657941",
+          "means": {
+            "kind": "key",
+            "down": true,
+            "modifiers": 0,
+            "repeat": false,
+            "code": "KeyA"
+          }
+        },
+        {
+          "channel": "input",
+          "bytes": "060000044b657941",
+          "means": {
+            "kind": "key",
+            "down": false,
+            "modifiers": 0,
+            "repeat": false,
+            "code": "KeyA"
+          }
+        }
+      ]
+    },
+    {
+      "name": "key held down",
+      "events": [
+        {
+          "type": "key",
+          "action": "down",
+          "code": "ArrowDown",
+          "modifiers": 0,
+          "repeat": false
+        },
+        {
+          "type": "key",
+          "action": "down",
+          "code": "ArrowDown",
+          "modifiers": 0,
+          "repeat": true
+        },
+        {
+          "type": "key",
+          "action": "up",
+          "code": "ArrowDown",
+          "modifiers": 0,
+          "repeat": false
+        }
+      ],
+      "sent": [
+        {
+          "channel": "input",
+          "bytes": "050000094172726f77446f776e",
+          "means": {
+            "kind": "key",
+            "down": true,
+            "modifiers": 0,
+            "repeat": false,
+            "code": "ArrowDown"
+          }
+        },
+        {
+          "channel": "input",
+          "bytes": "050001094172726f77446f776e",
+          "means": {
+            "kind": "key",
+            "down": true,
+            "modifiers": 0,
+            "repeat": true,
+            "code": "ArrowDown"
+          }
+        },
+        {
+          "channel": "input",
+          "bytes": "060000094172726f77446f776e",
+          "means": {
+            "kind": "key",
+            "down": false,
+            "modifiers": 0,
+            "repeat": false,
+            "code": "ArrowDown"
+          }
+        }
+      ]
+    },
+    {
+      "name": "capital letter: Shift is a key of its own",
+      "events": [
+        {
+          "type": "key",
+          "action": "down",
+          "code": "ShiftLeft",
+          "modifiers": 1,
+          "repeat": false
+        },
+        {
+          "type": "key",
+          "action": "down",
+          "code": "KeyA",
+          "modifiers": 1,
+          "repeat": false
+        },
+        {
+          "type": "key",
+          "action": "up",
+          "code": "KeyA",
+          "modifiers": 1,
+          "repeat": false
+        },
+        {
+          "type": "key",
+          "action": "up",
+          "code": "ShiftLeft",
+          "modifiers": 0,
+          "repeat": false
+        }
+      ],
+      "sent": [
+        {
+          "channel": "input",
+          "bytes": "0501000953686966744c656674",
+          "means": {
+            "kind": "key",
+            "down": true,
+            "modifiers": 1,
+            "repeat": false,
+            "code": "ShiftLeft"
+          }
+        },
+        {
+          "channel": "input",
+          "bytes": "050100044b657941",
+          "means": {
+            "kind": "key",
+            "down": true,
+            "modifiers": 1,
+            "repeat": false,
+            "code": "KeyA"
+          }
+        },
+        {
+          "channel": "input",
+          "bytes": "060100044b657941",
+          "means": {
+            "kind": "key",
+            "down": false,
+            "modifiers": 1,
+            "repeat": false,
+            "code": "KeyA"
+          }
+        },
+        {
+          "channel": "input",
+          "bytes": "0600000953686966744c656674",
+          "means": {
+            "kind": "key",
+            "down": false,
+            "modifiers": 0,
+            "repeat": false,
+            "code": "ShiftLeft"
+          }
+        }
+      ]
+    },
+    {
+      "name": "key with all modifiers",
+      "events": [
+        {
+          "type": "key",
+          "action": "down",
+          "code": "Delete",
+          "modifiers": 31,
+          "repeat": false
+        }
+      ],
+      "sent": [
+        {
+          "channel": "input",
+          "bytes": "051f000644656c657465",
+          "means": {
+            "kind": "key",
+            "down": true,
+            "modifiers": 31,
+            "repeat": false,
+            "code": "Delete"
+          }
+        }
+      ]
+    },
+    {
+      "name": "key with a short name",
+      "events": [
+        {
+          "type": "key",
+          "action": "down",
+          "code": "F1",
+          "modifiers": 0,
+          "repeat": false
+        }
+      ],
+      "sent": [
+        {
+          "channel": "input",
+          "bytes": "050000024631",
+          "means": {
+            "kind": "key",
+            "down": true,
+            "modifiers": 0,
+            "repeat": false,
+            "code": "F1"
+          }
+        }
+      ]
+    },
+    {
+      "name": "key with a long name",
+      "events": [
+        {
+          "type": "key",
+          "action": "down",
+          "code": "MediaTrackPrevious",
+          "modifiers": 0,
+          "repeat": false
+        }
+      ],
+      "sent": [
+        {
+          "channel": "input",
+          "bytes": "050000124d65646961547261636b50726576696f7573",
+          "means": {
+            "kind": "key",
+            "down": true,
+            "modifiers": 0,
+            "repeat": false,
+            "code": "MediaTrackPrevious"
+          }
+        }
+      ]
+    },
+    {
+      "name": "key that no system knows, with the longest name",
+      "events": [
+        {
+          "type": "key",
+          "action": "down",
+          "code": "NoSuchKeyxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          "modifiers": 0,
+          "repeat": false
+        }
+      ],
+      "sent": [
+        {
+          "channel": "input",
+          "bytes": "050000ff4e6f537563684b6579787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878787878",
+          "means": {
+            "kind": "key",
+            "down": true,
+            "modifiers": 0,
+            "repeat": false,
+            "code": "NoSuchKeyxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+          }
+        }
+      ]
+    },
+    {
+      "name": "key without a name: nothing is sent",
+      "events": [
+        {
+          "type": "key",
+          "action": "down",
+          "code": "",
+          "modifiers": 0,
+          "repeat": false
+        }
+      ],
+      "sent": []
+    },
+    {
+      "name": "text with one letter",
+      "events": [
+        {
+          "type": "text",
+          "text": "a"
+        }
+      ],
+      "sent": [
+        {
+          "channel": "input",
+          "bytes": "07010061",
+          "means": {
+            "kind": "text",
+            "text": "a"
+          }
+        }
+      ]
+    },
+    {
+      "name": "text with letters of 1, 2, 3 and 4 bytes",
+      "events": [
+        {
+          "type": "text",
+          "text": "aé世😀"
+        }
+      ],
+      "sent": [
+        {
+          "channel": "input",
+          "bytes": "070a0061c3a9e4b896f09f9880",
+          "means": {
+            "kind": "text",
+            "text": "aé世😀"
+          }
+        }
+      ]
+    },
+    {
+      "name": "text of 258 bytes: low and high byte of the length",
+      "events": [
+        {
+          "type": "text",
+          "text": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdefgh"
+        }
+      ],
+      "sent": [
+        {
+          "channel": "input",
+          "bytes": "070201303132333435363738396162636465663031323334353637383961626364656630313233343536373839616263646566303132333435363738396162636465663031323334353637383961626364656630313233343536373839616263646566303132333435363738396162636465663031323334353637383961626364656630313233343536373839616263646566303132333435363738396162636465663031323334353637383961626364656630313233343536373839616263646566303132333435363738396162636465663031323334353637383961626364656630313233343536373839616263646566303132333435363738396162636465666768",
+          "means": {
+            "kind": "text",
+            "text": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdefgh"
+          }
+        }
+      ]
+    },
+    {
+      "name": "longest piece of text: 1024 letters of 3 bytes",
+      "events": [
+        {
+          "type": "text",
+          "text": "ああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ"
+        }
+      ],
+      "sent": [
+        {
+          "channel": "input",
+          "bytes": "07000ce38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182e38182",
+          "means": {
+            "kind": "text",
+            "text": "ああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああああ"
+          }
+        }
+      ]
+    },
+    {
+      "name": "text without letters: nothing is sent",
+      "events": [
+        {
+          "type": "text",
+          "text": ""
+        }
+      ],
+      "sent": []
+    },
+    {
+      "name": "pinch to zoom in, then out",
+      "events": [
+        {
+          "type": "magnify",
+          "phase": "begin",
+          "x": 0.25,
+          "y": 0.75,
+          "amount": 0
+        },
+        {
+          "type": "magnify",
+          "phase": "change",
+          "x": 0.25,
+          "y": 0.75,
+          "amount": 0.25
+        },
+        {
+          "type": "magnify",
+          "phase": "change",
+          "x": 0.75,
+          "y": 0.25,
+          "amount": -0.125
+        },
+        {
+          "type": "magnify",
+          "phase": "end",
+          "x": 0.25,
+          "y": 0.75,
+          "amount": 0
+        }
+      ],
+      "sent": [
+        {
+          "channel": "input",
+          "bytes": "0800010040ffbf00000000",
+          "means": {
+            "kind": "magnify",
+            "phase": "begin",
+            "hasPosition": true,
+            "x": 16384,
+            "y": 49151,
+            "amount": 0.0
+          }
+        },
+        {
+          "channel": "input",
+          "bytes": "0801010040ffbf0000803e",
+          "means": {
+            "kind": "magnify",
+            "phase": "change",
+            "hasPosition": true,
+            "x": 16384,
+            "y": 49151,
+            "amount": 0.25
+          }
+        },
+        {
+          "channel": "input",
+          "bytes": "080101ffbf0040000000be",
+          "means": {
+            "kind": "magnify",
+            "phase": "change",
+            "hasPosition": true,
+            "x": 49151,
+            "y": 16384,
+            "amount": -0.125
+          }
+        },
+        {
+          "channel": "input",
+          "bytes": "0802010040ffbf00000000",
+          "means": {
+            "kind": "magnify",
+            "phase": "end",
+            "hasPosition": true,
+            "x": 16384,
+            "y": 49151,
+            "amount": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "name": "strongest zoom of one message",
+      "events": [
+        {
+          "type": "magnify",
+          "phase": "change",
+          "x": 0.25,
+          "y": 0.75,
+          "amount": 53.598150033144236
+        },
+        {
+          "type": "magnify",
+          "phase": "change",
+          "x": 0.25,
+          "y": 0.75,
+          "amount": -0.9816843611112658
+        }
+      ],
+      "sent": [
+        {
+          "channel": "input",
+          "bytes": "0801010040ffbf81645642",
+          "means": {
+            "kind": "magnify",
+            "phase": "change",
+            "hasPosition": true,
+            "x": 16384,
+            "y": 49151,
+            "amount": 53.598148345947266
+          }
+        },
+        {
+          "channel": "input",
+          "bytes": "0801010040ffbfab4f7bbf",
+          "means": {
+            "kind": "magnify",
+            "phase": "change",
+            "hasPosition": true,
+            "x": 16384,
+            "y": 49151,
+            "amount": -0.9816843867301941
+          }
+        }
+      ]
+    },
+    {
+      "name": "pinch without a position",
+      "events": [
+        {
+          "type": "magnify",
+          "phase": "begin",
+          "amount": 0
+        },
+        {
+          "type": "magnify",
+          "phase": "change",
+          "amount": 0.5
+        },
+        {
+          "type": "magnify",
+          "phase": "end",
+          "amount": 0
+        }
+      ],
+      "sent": [
+        {
+          "channel": "input",
+          "bytes": "0800000000000000000000",
+          "means": {
+            "kind": "magnify",
+            "phase": "begin",
+            "hasPosition": false,
+            "x": 0,
+            "y": 0,
+            "amount": 0.0
+          }
+        },
+        {
+          "channel": "input",
+          "bytes": "080100000000000000003f",
+          "means": {
+            "kind": "magnify",
+            "phase": "change",
+            "hasPosition": false,
+            "x": 0,
+            "y": 0,
+            "amount": 0.5
+          }
+        },
+        {
+          "channel": "input",
+          "bytes": "0802000000000000000000",
+          "means": {
+            "kind": "magnify",
+            "phase": "end",
+            "hasPosition": false,
+            "x": 0,
+            "y": 0,
+            "amount": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "name": "click after a move",
+      "events": [
+        {
+          "type": "pointer",
+          "action": "move",
+          "x": 0.5,
+          "y": 0.25,
+          "buttons": 0,
+          "modifiers": 0
+        },
+        {
+          "type": "pointer",
+          "action": "down",
+          "x": 0.5,
+          "y": 0.25,
+          "button": 0,
+          "buttons": 1,
+          "modifiers": 0
+        },
+        {
+          "type": "pointer",
+          "action": "up",
+          "x": 0.5,
+          "y": 0.25,
+          "button": 0,
+          "buttons": 0,
+          "modifiers": 0
+        }
+      ],
+      "sent": [
+        {
+          "channel": "mouse",
+          "bytes": "01000080004001000000",
+          "means": {
+            "kind": "move",
+            "modifiers": 0,
+            "x": 32768,
+            "y": 16384,
+            "sequence": 1
+          }
+        },
+        {
+          "channel": "input",
+          "bytes": "0200000080004002000000",
+          "means": {
+            "kind": "button",
+            "down": true,
+            "modifiers": 0,
+            "button": 0,
+            "x": 32768,
+            "y": 16384,
+            "sequence": 2
+          }
+        },
+        {
+          "channel": "input",
+          "bytes": "0300000080004003000000",
+          "means": {
+            "kind": "button",
+            "down": false,
+            "modifiers": 0,
+            "button": 0,
+            "x": 32768,
+            "y": 16384,
+            "sequence": 3
+          }
+        }
+      ]
+    },
+    {
+      "name": "drag",
+      "events": [
+        {
+          "type": "pointer",
+          "action": "down",
+          "x": 0.25,
+          "y": 0.25,
+          "button": 0,
+          "buttons": 1,
+          "modifiers": 0
+        },
+        {
+          "type": "pointer",
+          "action": "move",
+          "x": 0.5,
+          "y": 0.75,
+          "buttons": 1,
+          "modifiers": 0
+        },
+        {
+          "type": "pointer",
+          "action": "up",
+          "x": 0.5,
+          "y": 0.75,
+          "button": 0,
+          "buttons": 0,
+          "modifiers": 0
+        }
+      ],
+      "sent": [
+        {
+          "channel": "input",
+          "bytes": "0200000040004001000000",
+          "means": {
+            "kind": "button",
+            "down": true,
+            "modifiers": 0,
+            "button": 0,
+            "x": 16384,
+            "y": 16384,
+            "sequence": 1
+          }
+        },
+        {
+          "channel": "input",
+          "bytes": "01000080ffbf02000000",
+          "means": {
+            "kind": "move",
+            "modifiers": 0,
+            "x": 32768,
+            "y": 49151,
+            "sequence": 2
+          }
+        },
+        {
+          "channel": "input",
+          "bytes": "0300000080ffbf03000000",
+          "means": {
+            "kind": "button",
+            "down": false,
+            "modifiers": 0,
+            "button": 0,
+            "x": 32768,
+            "y": 49151,
+            "sequence": 3
+          }
+        }
+      ]
+    },
+    {
+      "name": "key after a move: the place is sent again first",
+      "events": [
+        {
+          "type": "pointer",
+          "action": "move",
+          "x": 0.5,
+          "y": 0.25,
+          "buttons": 0,
+          "modifiers": 0
+        },
+        {
+          "type": "key",
+          "action": "down",
+          "code": "Enter",
+          "modifiers": 0,
+          "repeat": false
+        }
+      ],
+      "sent": [
+        {
+          "channel": "mouse",
+          "bytes": "01000080004001000000",
+          "means": {
+            "kind": "move",
+            "modifiers": 0,
+            "x": 32768,
+            "y": 16384,
+            "sequence": 1
+          }
+        },
+        {
+          "channel": "input",
+          "bytes": "01000080004002000000",
+          "means": {
+            "kind": "move",
+            "modifiers": 0,
+            "x": 32768,
+            "y": 16384,
+            "sequence": 2
+          }
+        },
+        {
+          "channel": "input",
+          "bytes": "05000005456e746572",
+          "means": {
+            "kind": "key",
+            "down": true,
+            "modifiers": 0,
+            "repeat": false,
+            "code": "Enter"
+          }
+        }
+      ]
+    },
+    {
+      "name": "text after a move: the place is sent again first",
+      "events": [
+        {
+          "type": "pointer",
+          "action": "move",
+          "x": 0.5,
+          "y": 0.25,
+          "buttons": 0,
+          "modifiers": 0
+        },
+        {
+          "type": "text",
+          "text": "ok"
+        }
+      ],
+      "sent": [
+        {
+          "channel": "mouse",
+          "bytes": "01000080004001000000",
+          "means": {
+            "kind": "move",
+            "modifiers": 0,
+            "x": 32768,
+            "y": 16384,
+            "sequence": 1
+          }
+        },
+        {
+          "channel": "input",
+          "bytes": "01000080004002000000",
+          "means": {
+            "kind": "move",
+            "modifiers": 0,
+            "x": 32768,
+            "y": 16384,
+            "sequence": 2
+          }
+        },
+        {
+          "channel": "input",
+          "bytes": "0702006f6b",
+          "means": {
+            "kind": "text",
+            "text": "ok"
+          }
+        }
+      ]
+    },
+    {
+      "name": "wheel after a move: the place is sent again first",
+      "events": [
+        {
+          "type": "pointer",
+          "action": "move",
+          "x": 0.5,
+          "y": 0.25,
+          "buttons": 0,
+          "modifiers": 0
+        },
+        {
+          "type": "wheel",
+          "x": 0.25,
+          "y": 0.75,
+          "dx": 0,
+          "dy": 10,
+          "modifiers": 0
+        }
+      ],
+      "sent": [
+        {
+          "channel": "mouse",
+          "bytes": "01000080004001000000",
+          "means": {
+            "kind": "move",
+            "modifiers": 0,
+            "x": 32768,
+            "y": 16384,
+            "sequence": 1
+          }
+        },
+        {
+          "channel": "input",
+          "bytes": "01000080004002000000",
+          "means": {
+            "kind": "move",
+            "modifiers": 0,
+            "x": 32768,
+            "y": 16384,
+            "sequence": 2
+          }
+        },
+        {
+          "channel": "input",
+          "bytes": "0400030040ffbf0000000000002041",
+          "means": {
+            "kind": "wheel",
+            "modifiers": 0,
+            "pixels": true,
+            "hasPosition": true,
+            "x": 16384,
+            "y": 49151,
+            "dx": 0.0,
+            "dy": 10.0
+          }
+        }
+      ]
+    },
+    {
+      "name": "pinch after a move: the place is sent again first",
+      "events": [
+        {
+          "type": "pointer",
+          "action": "move",
+          "x": 0.5,
+          "y": 0.25,
+          "buttons": 0,
+          "modifiers": 0
+        },
+        {
+          "type": "magnify",
+          "phase": "begin",
+          "x": 0.25,
+          "y": 0.75,
+          "amount": 0
+        }
+      ],
+      "sent": [
+        {
+          "channel": "mouse",
+          "bytes": "01000080004001000000",
+          "means": {
+            "kind": "move",
+            "modifiers": 0,
+            "x": 32768,
+            "y": 16384,
+            "sequence": 1
+          }
+        },
+        {
+          "channel": "input",
+          "bytes": "01000080004002000000",
+          "means": {
+            "kind": "move",
+            "modifiers": 0,
+            "x": 32768,
+            "y": 16384,
+            "sequence": 2
+          }
+        },
+        {
+          "channel": "input",
+          "bytes": "0800010040ffbf00000000",
+          "means": {
+            "kind": "magnify",
+            "phase": "begin",
+            "hasPosition": true,
+            "x": 16384,
+            "y": 49151,
+            "amount": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "name": "Control Alt Delete, on Windows only: a text message",
+      "events": [
+        {
+          "type": "sas"
+        }
+      ],
+      "sent": [
+        {
+          "channel": "input",
+          "text": "sas"
+        }
+      ]
+    }
+  ],
+  "arrivals": [
+    {
+      "name": "in order",
+      "messages": [
+        {
+          "bytes": "01000020001001000000",
+          "takesEffect": true,
+          "means": {
+            "kind": "move",
+            "modifiers": 0,
+            "x": 8192,
+            "y": 4096,
+            "sequence": 1
+          }
+        },
+        {
+          "bytes": "01000040002002000000",
+          "takesEffect": true,
+          "means": {
+            "kind": "move",
+            "modifiers": 0,
+            "x": 16384,
+            "y": 8192,
+            "sequence": 2
+          }
+        },
+        {
+          "bytes": "0200000060003003000000",
+          "takesEffect": true,
+          "means": {
+            "kind": "button",
+            "down": true,
+            "modifiers": 0,
+            "button": 0,
+            "x": 24576,
+            "y": 12288,
+            "sequence": 3
+          }
+        },
+        {
+          "bytes": "01000080004004000000",
+          "takesEffect": true,
+          "means": {
+            "kind": "move",
+            "modifiers": 0,
+            "x": 32768,
+            "y": 16384,
+            "sequence": 4
+          }
+        },
+        {
+          "bytes": "030000ff9f005005000000",
+          "takesEffect": true,
+          "means": {
+            "kind": "button",
+            "down": false,
+            "modifiers": 0,
+            "button": 0,
+            "x": 40959,
+            "y": 20480,
+            "sequence": 5
+          }
+        }
+      ]
+    },
+    {
+      "name": "the first number can be any number",
+      "messages": [
+        {
+          "bytes": "01000020001004030201",
+          "takesEffect": true,
+          "means": {
+            "kind": "move",
+            "modifiers": 0,
+            "x": 8192,
+            "y": 4096,
+            "sequence": 16909060
+          }
+        },
+        {
+          "bytes": "01000040002005030201",
+          "takesEffect": true,
+          "means": {
+            "kind": "move",
+            "modifiers": 0,
+            "x": 16384,
+            "y": 8192,
+            "sequence": 16909061
+          }
+        }
+      ]
+    },
+    {
+      "name": "an old move is ignored",
+      "messages": [
+        {
+          "bytes": "01000020001001000000",
+          "takesEffect": true,
+          "means": {
+            "kind": "move",
+            "modifiers": 0,
+            "x": 8192,
+            "y": 4096,
+            "sequence": 1
+          }
+        },
+        {
+          "bytes": "01000040002003000000",
+          "takesEffect": true,
+          "means": {
+            "kind": "move",
+            "modifiers": 0,
+            "x": 16384,
+            "y": 8192,
+            "sequence": 3
+          }
+        },
+        {
+          "bytes": "01000060003002000000",
+          "takesEffect": false,
+          "means": {
+            "kind": "move",
+            "modifiers": 0,
+            "x": 24576,
+            "y": 12288,
+            "sequence": 2
+          }
+        },
+        {
+          "bytes": "01000080004004000000",
+          "takesEffect": true,
+          "means": {
+            "kind": "move",
+            "modifiers": 0,
+            "x": 32768,
+            "y": 16384,
+            "sequence": 4
+          }
+        }
+      ]
+    },
+    {
+      "name": "the same move again is ignored",
+      "messages": [
+        {
+          "bytes": "01000020001007000000",
+          "takesEffect": true,
+          "means": {
+            "kind": "move",
+            "modifiers": 0,
+            "x": 8192,
+            "y": 4096,
+            "sequence": 7
+          }
+        },
+        {
+          "bytes": "01000040002007000000",
+          "takesEffect": false,
+          "means": {
+            "kind": "move",
+            "modifiers": 0,
+            "x": 16384,
+            "y": 8192,
+            "sequence": 7
+          }
+        }
+      ]
+    },
+    {
+      "name": "a move from before the click is ignored",
+      "messages": [
+        {
+          "bytes": "01000020001001000000",
+          "takesEffect": true,
+          "means": {
+            "kind": "move",
+            "modifiers": 0,
+            "x": 8192,
+            "y": 4096,
+            "sequence": 1
+          }
+        },
+        {
+          "bytes": "0200000040002003000000",
+          "takesEffect": true,
+          "means": {
+            "kind": "button",
+            "down": true,
+            "modifiers": 0,
+            "button": 0,
+            "x": 16384,
+            "y": 8192,
+            "sequence": 3
+          }
+        },
+        {
+          "bytes": "01000060003002000000",
+          "takesEffect": false,
+          "means": {
+            "kind": "move",
+            "modifiers": 0,
+            "x": 24576,
+            "y": 12288,
+            "sequence": 2
+          }
+        }
+      ]
+    },
+    {
+      "name": "after the last number comes 1",
+      "messages": [
+        {
+          "bytes": "010000200010ffffffff",
+          "takesEffect": true,
+          "means": {
+            "kind": "move",
+            "modifiers": 0,
+            "x": 8192,
+            "y": 4096,
+            "sequence": 4294967295
+          }
+        },
+        {
+          "bytes": "01000040002001000000",
+          "takesEffect": true,
+          "means": {
+            "kind": "move",
+            "modifiers": 0,
+            "x": 16384,
+            "y": 8192,
+            "sequence": 1
+          }
+        },
+        {
+          "bytes": "010000600030ffffffff",
+          "takesEffect": false,
+          "means": {
+            "kind": "move",
+            "modifiers": 0,
+            "x": 24576,
+            "y": 12288,
+            "sequence": 4294967295
+          }
+        }
+      ]
+    },
+    {
+      "name": "a late button counts, and does not let an older move back in",
+      "differsOn": {
+        "linux": "The older move after the late button moves the pointer back."
+      },
+      "messages": [
+        {
+          "bytes": "0200000020001001000000",
+          "takesEffect": true,
+          "means": {
+            "kind": "button",
+            "down": true,
+            "modifiers": 0,
+            "button": 0,
+            "x": 8192,
+            "y": 4096,
+            "sequence": 1
+          }
+        },
+        {
+          "bytes": "01000040002004000000",
+          "takesEffect": true,
+          "means": {
+            "kind": "move",
+            "modifiers": 0,
+            "x": 16384,
+            "y": 8192,
+            "sequence": 4
+          }
+        },
+        {
+          "bytes": "0300000060003002000000",
+          "takesEffect": true,
+          "means": {
+            "kind": "button",
+            "down": false,
+            "modifiers": 0,
+            "button": 0,
+            "x": 24576,
+            "y": 12288,
+            "sequence": 2
+          }
+        },
+        {
+          "bytes": "01000080004003000000",
+          "takesEffect": false,
+          "means": {
+            "kind": "move",
+            "modifiers": 0,
+            "x": 32768,
+            "y": 16384,
+            "sequence": 3
+          }
+        },
+        {
+          "bytes": "0100ff9f005005000000",
+          "takesEffect": true,
+          "means": {
+            "kind": "move",
+            "modifiers": 0,
+            "x": 40959,
+            "y": 20480,
+            "sequence": 5
+          }
+        }
+      ]
+    }
+  ]
+}

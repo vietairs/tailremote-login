@@ -1,0 +1,6 @@
+Source of the unofficial build of TailRemote with a login.
+
+Version: 2.5.1-login.1
+Date (UTC): 2026-12-29
+Based on: TailRemote 2.5.1 by Lewis Orton, https://github.com/LewisOrton/tailremote
+Repository: https://github.com/vietairs/tailremote-login
